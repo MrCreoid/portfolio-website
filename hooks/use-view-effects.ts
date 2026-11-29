@@ -231,7 +231,7 @@ export function useTypePinch() {
           const dx = px - (r.left + r.width / 2);
           const dy = py - (r.top + r.height / 2);
           const f = Math.exp(-(dx * dx + dy * dy) / (RADIUS * RADIUS));
-          chars[i].style.setProperty("--wdth", (100 + REACH * f).toFixed(1));
+          chars[i].style.setProperty("--wdth", (112 + REACH * f).toFixed(1));
         }
       };
       const move = (e: PointerEvent) => {
@@ -249,7 +249,7 @@ export function useTypePinch() {
         cancelAnimationFrame(frame);
         frame = 0;
         title.classList.remove("is-pinched");
-        // back to the reveal's own 100, rather than an inline copy of it
+        // back to the title's own width, rather than an inline copy of it
         chars.forEach((c) => c.style.removeProperty("--wdth"));
         removeEventListener("scroll", measure);
         removeEventListener("resize", measure);
@@ -270,32 +270,49 @@ export function useTypePinch() {
   }, []);
 }
 /**
- * The red plate rises from the edge the pointer came in over, so the wipe
- * answers the movement that caused it instead of always climbing from the
- * foot. One rect read per entry — this used to be a per-frame loop over every
- * cell that also drove a tilt and a spotlight shared across the whole sheet;
- * both are gone, and the loop went with them.
+ * The bento's torch. Each tile is dark glass with its screenshot asleep under
+ * it; the pointer is a light, and wherever it is over a tile that tile is lit
+ * — `--mx`/`--my` are the pointer's position in the tile, written on the one
+ * tile under it, once per frame at most.
  */
-export function useBentoEdge() {
+export function useBentoLight() {
   useEffect(() => {
     const grid = document.getElementById("bento");
     if (!grid || !hasFinePointer()) return;
+    let frame = 0;
+    let last: PointerEvent | null = null;
 
-    const enter = (e: MouseEvent) => {
-      const cell = (e.target as HTMLElement | null)?.closest<HTMLElement>(".b-cell");
-      if (!cell) return;
+    const paint = () => {
+      frame = 0;
+      const e = last;
+      const cell = (e?.target as HTMLElement | null)?.closest<HTMLElement>(".b-cell");
+      if (!e || !cell) return;
       const r = cell.getBoundingClientRect();
-      const l = e.clientX - r.left;
-      const t = e.clientY - r.top;
-      const h = Math.min(l, r.width - l);
-      const v = Math.min(t, r.height - t);
-      cell.dataset.from =
-        h < v ? (l < r.width - l ? "left" : "right") : t < r.height - t ? "top" : "bottom";
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      cell.style.setProperty("--mx", `${x.toFixed(0)}px`);
+      cell.style.setProperty("--my", `${y.toFixed(0)}px`);
+      // -1..1 across the tile, for a tilt of a degree or two toward the pointer
+      cell.style.setProperty("--tx", ((x / r.width) * 2 - 1).toFixed(3));
+      cell.style.setProperty("--ty", ((y / r.height) * 2 - 1).toFixed(3));
+    };
+    const leave = (e: PointerEvent) => {
+      const cell = (e.target as HTMLElement | null)?.closest<HTMLElement>(".b-cell");
+      if (!cell || cell.contains(e.relatedTarget as Node | null)) return;
+      cell.style.removeProperty("--tx");
+      cell.style.removeProperty("--ty");
+    };
+    const move = (e: PointerEvent) => {
+      last = e;
+      if (!frame) frame = requestAnimationFrame(paint);
     };
 
-    // mouseover rather than mouseenter: it bubbles, so one listener on the
-    // sheet keeps working after a filter change re-renders the cells
-    grid.addEventListener("mouseover", enter);
-    return () => grid.removeEventListener("mouseover", enter);
+    grid.addEventListener("pointermove", move);
+    grid.addEventListener("pointerout", leave);
+    return () => {
+      cancelAnimationFrame(frame);
+      grid.removeEventListener("pointermove", move);
+      grid.removeEventListener("pointerout", leave);
+    };
   }, []);
 }

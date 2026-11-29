@@ -1,201 +1,123 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { BEYOND, CHIPS, FLIP_FACTS, LINKS, SKILLS, TIMELINE } from "@/lib/data";
-import { Paperclip } from "lucide-react";
-import { asset } from "@/lib/utils";
-import { useGuitarString } from "@/hooks/use-toys";
-import { FallbackImage } from "@/components/ui/fallback-image";
-import { SectionHead } from "@/components/layout/section-head";
+import { useState } from "react";
+import { BEYOND, LINKS, SKILLS, TIMELINE, WHAT_I_DO } from "@/lib/data";
+import { useNavClick } from "@/components/layout/header";
+import { DeskFigure } from "@/components/fx/desk-figure";
 
-/** Click the photo and the card turns over on its vertical axis. */
-function PhotoCard() {
-  const [showBack, setShowBack] = useState(false);
-  // no photo dropped in yet -> stop rendering the <img> so the PG initials show
-  // instead of the browser's broken-image alt text
-  const [hasPhoto, setHasPhoto] = useState(true);
-
-  return (
-    <div className="about-photo-col" data-reveal>
-      {/* sneaky résumé #2: the paperclip. It lives outside the frame because
-          the frame clips its own overflow for the flip, and a paperclip that
-          does not hang over the edge is not reading as a paperclip. */}
-      <a
-        className="paperclip"
-        href={LINKS.resume}
-        target="_blank"
-        rel="noopener"
-        data-cursor
-        aria-label="Open résumé"
-      >
-        <Paperclip size={26} strokeWidth={1.6} aria-hidden="true" />
-        <span className="paperclip-tip">there&apos;s a résumé attached</span>
-      </a>
-
-      <div
-        className={`photo-frame tilt${showBack ? " show-back" : ""}`}
-        onClick={() => setShowBack((b) => !b)}
-        data-cursor="flip"
-      >
-        <div className="flipper">
-          <div className="flip-front">
-            {/* ▼ drop your photo at public/assets/photo.jpeg */}
-            <div className="photo-fallback">PG</div>
-            {hasPhoto && (
-              <FallbackImage
-                src={asset("/assets/photo.jpeg")}
-                alt="Pratyush Garg"
-                className="photo-img"
-                onMissing={() => setHasPhoto(false)}
-              />
-            )}
-            <span className="flip-hint">↻ flip me</span>
-          </div>
-
-          <div className="flip-back">
-            <h4>The other side</h4>
-            <ul>
-              <li>{FLIP_FACTS[0]}</li>
-              <li>
-                <a
-                  className="lb-link"
-                  href={LINKS.letterboxd}
-                  target="_blank"
-                  rel="noopener"
-                  data-cursor
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  letterboxd · @MrCreoid&nbsp;↗
-                </a>
-              </li>
-              {FLIP_FACTS.slice(1).map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-            <span className="flip-hint">↻ spin back</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function GuitarString() {
-  const boxRef = useRef<HTMLDivElement | null>(null);
-  const pathRef = useRef<SVGPathElement | null>(null);
-  useGuitarString(boxRef, pathRef);
-
-  return (
-    <div className="string-box" ref={boxRef} data-reveal data-cursor="pluck" aria-hidden="true">
-      <svg viewBox="0 0 1000 90" preserveAspectRatio="none">
-        <path ref={pathRef} d="M 0 45 Q 500 45 1000 45" fill="none" />
-      </svg>
-      <span className="string-label">this string is real. pluck it</span>
-    </div>
-  );
-}
+/** Which part of the desk each off-the-clock note is about. */
+const PART: Record<string, string> = {
+  Cinephile: "film",
+  Guitarist: "guitar",
+  "Night owl": "night",
+};
 
 export function About() {
+  const nav = useNavClick();
+  // the desk object (and its note) the pointer or keyboard is on
+  const [part, setPart] = useState<string | null>(null);
+  const pick = (e: React.SyntheticEvent) =>
+    setPart((e.target as Element).closest("[data-part]")?.getAttribute("data-part") ?? null);
+
   return (
-    <div className="container section-top">
-      <SectionHead title="About" meta="Who is writing this" />
+    <div className="container section-top about">
+      {/* the page's name, huge and blurred behind it, as the home page sets the name */}
+      <span className="ghost-title" aria-hidden="true">
+        About
+      </span>
 
-      <div className="about-grid">
-        <div className="about-text-col">
-          <p className="about-lede" data-reveal data-ink>
-            Hey, I&apos;m <strong>Pratyush</strong>, a Computer Science undergrad at
-            the <strong>Faculty of Technology, Delhi University</strong>.
+      <section className="ab-intro">
+        <div>
+          <h2 className="ab-statement">I build web interfaces and the data tools behind them</h2>
+          <p className="ab-lede">
+            Second-year Computer Science student at the University of Delhi, working
+            mostly in React, TypeScript and Python.
           </p>
-          <p data-reveal data-scrub-words>
-            I&apos;ve just finished my first year of B.Tech and start my second this
-            August. Coding was a habit well before it showed up on a timetable, and
-            college hasn&apos;t managed to make it feel like homework.
-          </p>
-          <p data-reveal data-scrub-words>
-            These days the time goes three ways: building for the web, crunching data
-            in Python, and wrestling with C. I enjoy all three fights.
-          </p>
-          <ul className="chips" data-reveal>
-            {CHIPS.map((c) => (
-              <li className="chip" key={c} data-scramble>
-                {c}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <PhotoCard />
-      </div>
-
-      <SectionHead title="Journey" variant="margin" meta="So far" />
-      <div className="timeline">
-        <span className="tl-rail" data-rail aria-hidden="true" />
-        {TIMELINE.map((stop) => (
-          <div className="tl-item" key={stop.title} data-reveal="wipe" data-pass>
-            <span className="tl-dot" aria-hidden="true" />
-            <span className="tl-date" data-scramble>
-              {stop.date}
-            </span>
-            <div className="tl-card">
-              <h3>{stop.title}</h3>
-              <p>{stop.body}</p>
-            </div>
+          <div className="ab-actions">
+            <a className="btn btn-primary" href={LINKS.resume} target="_blank" rel="noopener">
+              Résumé
+            </a>
+            <button className="btn" onClick={nav("contact")}>
+              Get in touch
+            </button>
           </div>
-        ))}
-      </div>
+        </div>
+        {/* placeholder until the portrait is chosen */}
+        <figure className="ab-portrait" role="img" aria-label="Portrait of Pratyush Garg, coming soon">
+          <span className="ab-portrait-mark" aria-hidden="true">
+            PG
+          </span>
+        </figure>
+      </section>
 
-      <GuitarString />
+      <section className="ab-block">
+        <h2 className="ab-title">What I do</h2>
+        <ul className="ab-do">
+          {WHAT_I_DO.map((item) => (
+            <li key={item.title}>
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <SectionHead title="Skills" variant="light" meta="What I work in" />
+      <section className="ab-block">
+        <h2 className="ab-title">Timeline</h2>
+        <ol className="ab-track">
+          {TIMELINE.map((stop) => (
+            <li key={stop.title}>
+              <span className="ab-year">{stop.date}</span>
+              <span className="ab-role">{stop.title}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-      {/* the index: numeral, entry, one line of what it means, a standing */}
-      <ol className="skills">
-        {SKILLS.map((skill, i) => (
-          <li className="skill" data-reveal="wipe" key={skill.name}>
-            <span className="skill-no">{String(i + 1).padStart(2, "0")}</span>
-            <h3 className="skill-name">{skill.name}</h3>
-            <p className="skill-note">{skill.note}</p>
-            <span className="skill-status" data-scramble>
-              {skill.status}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <section className="ab-block">
+        <h2 className="ab-title">Skills</h2>
+        <p className="ab-key">The brighter ones I use every day.</p>
+        <ul className="ab-skills">
+          {SKILLS.map((skill) => (
+            <li key={skill.name} className={skill.status === "daily" ? "is-daily" : ""} title={skill.note}>
+              {skill.name}
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <SectionHead title="Beyond the code" meta="Off the clock" />
-      <div className="cols-3 is-ruled" data-scope>
-        {BEYOND.map((card, i) => (
-          <article className="col-item" data-reveal="wipe" key={card.title}>
-            <span className="col-ghost" data-parallax={String(0.05 + i * 0.04)} aria-hidden="true">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <span className="col-head">
-              <span className="col-index">{String(i + 1).padStart(2, "0")}</span>
-              <card.icon
-                className="col-mark"
-                size={18}
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-            </span>
-            <h3>{card.title}</h3>
-            <p>
-              {card.body}
-              {card.link && (
-                <a
-                  className="lb-link"
-                  href={card.link.href}
-                  target="_blank"
-                  rel="noopener"
-                  data-cursor
-                >
-                  {card.link.label}
-                </a>
-              )}
-            </p>
-          </article>
-        ))}
-      </div>
+      <section className="ab-block">
+        <h2 className="ab-title ab-title-line">Off the clock</h2>
+        {/* Point at a note or at the thing on the desk it is about: the two
+            light up together and the rest of the desk falls back. */}
+        <div
+          className="ab-desk"
+          data-focus={part ?? undefined}
+          onPointerOver={pick}
+          onPointerLeave={() => setPart(null)}
+          onFocus={pick}
+          onBlur={() => setPart(null)}
+        >
+          <div className="desk-stage">
+            <DeskFigure />
+          </div>
+          <div className="ab-notes">
+          {BEYOND.map((card) => (
+            <div className="ab-note" data-part={PART[card.title]} key={card.title} tabIndex={0}>
+              <h3>{card.title}</h3>
+              <p>
+                {card.body}
+                {card.link && (
+                  <a className="lb-link" href={card.link.href} target="_blank" rel="noopener">
+                    {card.link.label}
+                  </a>
+                )}
+              </p>
+            </div>
+          ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

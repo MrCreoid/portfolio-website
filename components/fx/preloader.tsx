@@ -4,35 +4,28 @@ import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "@/lib/fx";
 
 const SESSION_KEY = "pg-intro";
-/** On screen for at least this long, so it never flashes… */
-const MIN = 1400;
-/** …and never longer than this, whatever is still loading. */
-const MAX = 4000;
-const SETTLE = 170;
-const WIPE = 1000;
-
-/* What the counter is actually counting. The old version was a cubic with a
-   sine wobble on it — a number performing a load rather than reporting one,
-   which is the kind of thing you can feel is a lie. */
-const FONTS = 40;
-const PORTRAIT = 80;
+/** Never hold the page longer than this waiting on fonts. */
+const FONT_WAIT = 1500;
 
 /**
- * The intro: a counter in display type climbs to 100 while the site settles
- * behind five slats of ink; then the slats lift, one after another, off the
- * top edge. Once per session, and skipped outright under reduced motion — the
- * loader is decorative, so it must never gate the content.
+ * The opening, once per session: the dark stage before the show.
  *
- * The beats are separated on purpose. `onDone` fires at HOLD so the page can
- * lay itself out (reveal targets measured, observers wired, the scroll lock
- * released) with nothing else moving, and only then do the slats go.
+ *   1. the lamp drops from the ceiling on its cord and bounces on the string
+ *   2. the pull cord drops in beside it
+ *   3. a hand reaches in, pinches the bead and pulls
+ *   4. the lamp catches, flickers on, and the room fades into the home page
+ *
+ * The cord and the hand land exactly where the page's own pull cord hangs
+ * (measured from it), and the lamp where the page's lamp is, so the hand-off
+ * to the real stage is seamless. Skipped under reduced motion: the loader
+ * must never gate the content.
  */
 export function Preloader({ onDone }: { onDone: () => void }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const numRef = useRef<HTMLSpanElement | null>(null);
-  const barRef = useRef<HTMLElement | null>(null);
-  // the intro must run exactly once, so it reads the callback through a ref
-  // rather than depending on its identity
+  const rigRef = useRef<HTMLDivElement | null>(null);
+  const beamRef = useRef<HTMLDivElement | null>(null);
+  const cordRef = useRef<HTMLDivElement | null>(null);
+  const handRef = useRef<SVGSVGElement | null>(null);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
@@ -40,113 +33,137 @@ export function Preloader({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    const rig = rigRef.current;
+    const beam = beamRef.current;
+    const cord = cordRef.current;
+    const hand = handRef.current;
+    if (!root || !rig || !beam || !cord || !hand) return;
 
     if (sessionStorage.getItem(SESSION_KEY) || prefersReducedMotion()) {
       root.classList.add("is-gone");
       done.current();
       return;
     }
-    // NB: the "already seen" flag is written when the intro *finishes*, not
-    // here. StrictMode mounts effects twice in dev, and setting it up front
-    // made the second mount skip the animation entirely.
 
-    const t0 = performance.now();
-    let raf = 0;
-    let count = 0;
-    /** Where the counter is climbing to — moved by real readiness, not a clock. */
-    let target = 0;
-    let opened = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
+    let cancelled = false;
+    const anims: Animation[] = [];
+    const play = (el: Element, k: Keyframe[], o: KeyframeAnimationOptions) => {
+      const a = el.animate(k, { fill: "forwards", ...o });
+      anims.push(a);
+      return a.finished;
+    };
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-    /* Three things gate the page: the three families the type is set in, the
-       one photograph, and the layout settling once both are in. Each is worth
-       a stretch of the count, and the number eases toward whichever stretch
-       has been reached — so a fast connection runs it up in one motion and a
-       slow one visibly waits on the thing that is actually slow. */
-    document.fonts?.ready.then(() => {
-      target = Math.max(target, FONTS);
-    });
+    // where the page's own bead hangs
+    const bead = document.querySelector(".pull-cord-bead")?.getBoundingClientRect();
+    const bx = bead ? bead.left + bead.width / 2 : innerWidth * 0.8;
+    const by = bead ? bead.top + bead.height / 2 : 180;
+    root.style.setProperty("--bx", `${bx}px`);
+    root.style.setProperty("--by", `${by}px`);
 
-    const portrait = document.querySelector<HTMLImageElement>(".hero-portrait img");
-    const decoded = portrait
-      ? (portrait.decode?.() ?? Promise.resolve()).catch(() => {})
-      : Promise.resolve();
-    void decoded.then(() => {
-      target = Math.max(target, PORTRAIT);
-    });
+    // a body falling on a cord: accelerating down, caught by the string,
+    // bouncing back up and settling
+    const drop = (from: number): Keyframe[] => [
+      { transform: `translateY(${from}px)`, easing: "cubic-bezier(0.55, 0, 1, 0.45)" },
+      { transform: "translateY(16px)", offset: 0.5, easing: "cubic-bezier(0.33, 1, 0.68, 1)" },
+      { transform: "translateY(-9px)", offset: 0.68, easing: "cubic-bezier(0.33, 0, 0.67, 1)" },
+      { transform: "translateY(4px)", offset: 0.83, easing: "cubic-bezier(0.33, 0, 0.67, 1)" },
+      { transform: "translateY(0px)" },
+    ];
 
-    void Promise.all([document.fonts?.ready, decoded]).then(() =>
-      // one frame after both, so the first real layout is behind us
-      requestAnimationFrame(() => {
-        target = 100;
-      }),
-    );
+    const run = async () => {
+      await Promise.race([document.fonts?.ready, pause(FONT_WAIT)]);
+      if (cancelled) return;
+      await pause(250);
 
-    const open = () => {
-      if (opened) return;
-      opened = true;
-      root.classList.add("is-exiting");
+      // 1. the lamp drops
+      void play(rig, drop(-220), { duration: 1150 });
+      await pause(700);
+      // 2. the cord drops in after it
+      await play(cord, drop(-by - 60), { duration: 1000 });
+      if (cancelled) return;
+
+      // 3. the hand comes in from the right, pinches, and pulls
+      await play(hand, [{ transform: "translate(260px, 30px)", opacity: 0 }, { transform: "translate(0, 0)", opacity: 1 }], {
+        duration: 620,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      });
+      await pause(120);
+      void play(cord, [{ transform: "translateY(0)" }, { transform: "translateY(44px)" }], {
+        duration: 260,
+        easing: "cubic-bezier(0.55, 0, 0.45, 1)",
+      });
+      await play(hand, [{ transform: "translate(0, 0)" }, { transform: "translate(0, 44px)" }], {
+        duration: 260,
+        easing: "cubic-bezier(0.55, 0, 0.45, 1)",
+      });
+      if (cancelled) return;
+
+      // 4. the light catches
+      root.classList.add("is-lit");
+      void play(beam, [
+        { opacity: 0 },
+        { opacity: 0.9, offset: 0.12 },
+        { opacity: 0.1, offset: 0.22 },
+        { opacity: 1, offset: 0.38 },
+        { opacity: 0.4, offset: 0.48 },
+        { opacity: 1 },
+      ], { duration: 700, easing: "linear" });
+      // the hand lets go: the cord springs back, the hand withdraws
+      void play(cord, drop(44), { duration: 700 });
+      void play(hand, [{ transform: "translate(0, 44px)", opacity: 1 }, { transform: "translate(240px, 10px)", opacity: 0 }], {
+        duration: 560,
+        delay: 120,
+        easing: "cubic-bezier(0.55, 0, 1, 0.45)",
+      });
+      await pause(650);
+      if (cancelled) return;
+
+      // the room fades into the page; the name rises in the light
       done.current();
-      timers.push(
-        setTimeout(() => {
-          root.classList.add("is-revealing");
-          sessionStorage.setItem(SESSION_KEY, "1");
-        }, SETTLE),
-        setTimeout(() => root.classList.add("is-gone"), SETTLE + WIPE),
-      );
+      root.classList.add("is-revealing");
+      sessionStorage.setItem(SESSION_KEY, "1");
+      await pause(900);
+      root.classList.add("is-gone");
     };
-
-    const tick = (t: number) => {
-      const elapsed = t - t0;
-      count += (target - count) * 0.08;
-      const v = Math.min(100, Math.round(count));
-      if (numRef.current) numRef.current.textContent = String(v).padStart(3, "0");
-      if (barRef.current) barRef.current.style.transform = `scaleX(${v / 100})`;
-      // the floor stops it flashing past; the ceiling stops a stalled asset
-      // from holding the page hostage
-      if ((v >= 100 && elapsed >= MIN) || elapsed >= MAX) {
-        if (numRef.current) numRef.current.textContent = "100";
-        if (barRef.current) barRef.current.style.transform = "scaleX(1)";
-        open();
-        return;
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+    void run();
 
     return () => {
-      cancelAnimationFrame(raf);
-      timers.forEach(clearTimeout);
+      cancelled = true;
+      anims.forEach((a) => a.cancel());
     };
   }, []);
 
   return (
     <div className="preloader" ref={rootRef} aria-hidden="true">
-      <div className="pre-slats">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <div className="pre-grid" />
-      <div className="pre-body">
-        <span className="pre-tag">
-          Pratyush Garg <em>Portfolio — 2026</em>
-        </span>
-        <span className="pre-status">
+      <div className="pl-beam" ref={beamRef} />
+      {/* the lamp on its cord, from above the ceiling */}
+      <div className="pl-rig" ref={rigRef}>
+        <span className="pl-rig-cord" />
+        <span className="pre-lamp">
           <i />
-          opening the archive
         </span>
-        <div className="pre-count">
-          <span ref={numRef}>000</span>
-          <em>%</em>
-        </div>
-        <div className="pre-bar">
-          <i ref={barRef} />
-        </div>
       </div>
+      {/* the pull cord, from the ceiling to its bead */}
+      <div className="pl-cord" ref={cordRef}>
+        <span className="pl-cord-string" />
+        <span className="pl-cord-bead" />
+      </div>
+      {/* the hand: a gloved pinch reaching in from the right */}
+      <svg className="pl-hand" ref={handRef} viewBox="0 0 160 90">
+        <defs>
+          <linearGradient id="pl-skin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#f4e6cf" />
+            <stop offset="1" stopColor="#c9ad86" />
+          </linearGradient>
+        </defs>
+        <rect x="104" y="22" width="70" height="46" rx="10" fill="#4a1626" />
+        <rect x="98" y="20" width="12" height="50" rx="5" fill="#e8d5b5" />
+        <ellipse cx="78" cy="45" rx="28" ry="21" fill="url(#pl-skin)" />
+        <rect x="40" y="40" width="44" height="11" rx="5.5" fill="#d8bf9a" />
+        <rect x="16" y="27" width="66" height="13" rx="6.5" fill="url(#pl-skin)" />
+        <rect x="22" y="51" width="50" height="12" rx="6" fill="url(#pl-skin)" />
+      </svg>
     </div>
   );
 }

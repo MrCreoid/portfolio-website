@@ -58,13 +58,13 @@ Night owl — best ideas arrive after midnight, sleep schedule genuinely figurin
 
 An editorial-brutalist portfolio in cream and red on black, behind a live WebGL grain-gradient field. Five views — Home, About, Projects, Achievements, Contact — all mounted at once, one active, swapped behind a slat wipe. Each has its own URL, so deep links and the back button work. It is a static export; there is no server behind it.
 
-The design system is called **The Archive**: a 12-column grid whose rules are visible, hard edges everywhere (the radius token is literally zero), warm cream ink on near-black paper, and red used the way a printer uses a second plate — for rules, numerals and one word per headline, never as a glow. Archivo does the headlines and body, Instrument Serif the ledes, JetBrains Mono every label and caption.
+The design system is called **The Archive**: a 12-column grid whose rules are visible, hard edges everywhere (the radius token is literally zero), cool paper on midnight black, and two spot colours used the way a printer uses extra plates. Electric cobalt is the first — buttons, bands, lit states, and the one gradient on the page. Acid lime is the second, and it stays small on purpose: numerals, the live dot, the full stop after the name, one word per headline. Never a field, never a glow. Archivo does the headlines and body, Instrument Serif the ledes, JetBrains Mono every label and caption.
 
 The same design prints on four plates: **ink** (the default), **paper** (inverted — cream stock, ink type), and two recolourings, cozy and CRT. Nothing is restyled between them; the tokens trade places and every rule that reads one follows. All four clear WCAG AA, measured against the background actually composited behind each text role.
 
-The hero portrait is not a photograph — it's 111 × 82 characters in a `<pre>`, compiled from a source plate and re-sampled to 44 × 32 for phones. Point at it with a real pointer and a torch moves through the characters.
+The hero's figure is a line drawing, not a photograph: one inline SVG of a desk at night — a monitor with a lit line of code and a blinking caret, a mug with its steam rising, a guitar leaning past the end of the desk on one lime string, a window with a moon and stars that never twinkle in step. Everything in it is already somewhere else on the site, which is the point. It is static markup the server sends — no WebGL, no decode, no hook — and the room assembles in a fixed order carried by a `--d` delay each group declares for itself. Everything that moves is a CSS animation on a transform, an opacity or a dash offset, so `prefers-reduced-motion` turns the motion off and leaves the drawing finished rather than hidden. A separate SVG `<symbol>` sprite holds the smaller marks the rest of the page draws from.
 
-**Built with:** Next.js 16 · React 19 · TypeScript · Tailwind v4 · shadcn/ui · GSAP · Lenis · anime.js · ogl. Deployed to GitHub Pages by `.github/workflows/deploy.yml`.
+**Built with:** Next.js 16 · React 19 · TypeScript · Tailwind v4 · shadcn/ui · GSAP · Lenis · anime.js. Deployed to GitHub Pages by `.github/workflows/deploy.yml`.
 
 ### 🤫 The hidden half
 

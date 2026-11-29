@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { LINKS, PROJECTS, type Project } from "@/lib/data";
+import { asset } from "@/lib/utils";
 import { usePortfolio } from "@/components/portfolio-provider";
 import { SectionHead } from "@/components/layout/section-head";
 
@@ -27,191 +28,180 @@ export function GithubIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-/**
- * One bento cell.
- *
- * The featured project takes a full-width box and reads as a masthead: its
- * name at display scale down the left, and the line about it, the stack and
- * the two controls down the right. The two supporting projects then share a
- * row at half width each, and the GitHub strip closes the block edge to edge —
- * which is the shape the sheet was always meant to have. Nothing here is an
- * image: the cells are typographic, and the one place a screenshot belongs is
- * the trail the work index throws after the cursor.
- *
- * The whole cell is the control. It used to carry an OPEN cursor and a red
- * plate that rose to meet the pointer, and then do nothing when you pressed it
- * — every affordance on the card said "click me" and only the two small
- * buttons at the foot actually were. Pressing it opens the live preview, or
- * the repository when there is nothing to preview.
- */
-function ProjectCell({ project, index }: { project: Project; index: number }) {
+/** Opens the live site in the in-page preview, or the repo when there is none. */
+function useOpen(project: Project) {
   const { openPreview } = usePortfolio();
   const live = Boolean(project.url) && project.url !== "#";
+  const preview = () =>
+    openPreview({
+      url: project.url,
+      title: project.title.toLowerCase().replace(/\s+/g, "-"),
+    });
+  return {
+    live,
+    preview,
+    open: () => (live ? preview() : window.open(project.repo, "_blank", "noopener")),
+  };
+}
 
-  const open = () =>
-    live
-      ? openPreview({
-          url: project.url,
-          title: project.title.toLowerCase().replace(/\s+/g, "-"),
-        })
-      : window.open(project.repo, "_blank", "noopener");
+/** The two controls every project tile carries, as small glass pills. */
+function Actions({ project }: { project: Project }) {
+  const { live, preview } = useOpen(project);
+  return (
+    <div className="b-actions">
+      <button
+        className="b-btn"
+        data-cursor
+        disabled={!live}
+        onClick={(e) => {
+          e.stopPropagation();
+          preview();
+        }}
+      >
+        <PlayIcon />
+        Preview
+      </button>
+      <a
+        className="b-btn"
+        href={project.repo}
+        target="_blank"
+        rel="noopener"
+        data-cursor
+        onClick={(e) => e.stopPropagation()}
+      >
+        <GithubIcon />
+        Code
+      </a>
+    </div>
+  );
+}
 
-  /* The card is an <article>, not a <button> — a heading cannot live inside
-     one. It gets the pointer; the two controls at the foot are what the
-     keyboard lands on, and they stop the press from reaching the card twice. */
+/**
+ * A project tile: dark glass with the site's screenshot asleep under it. The
+ * pointer is a torch — wherever it is over the tile, the screenshot shows
+ * through at full brightness in a pool around it (see useBentoLight). At rest
+ * the pool hangs where an overhead light would put it.
+ */
+function ShotTile({ project, area }: { project: Project; area: string }) {
+  const { open } = useOpen(project);
+  const shot = project.shot ? asset(`/assets/shots/${project.id}.webp`) : undefined;
   return (
     <article
-      className={`b-cell ${project.featured ? "b-featured" : "b-proj"}`}
-      data-cat={project.cat}
+      className={`b-cell b-shot${project.featured ? " b-featured" : ""}`}
+      style={{ gridArea: area } as CSSProperties}
       data-cursor="open"
-      data-reveal="wipe"
       onClick={open}
     >
-      {/* the red plate wipes up from the bottom edge on hover — a second
-          printing plate, not a glow */}
-      <span className="b-plate" aria-hidden="true" />
-      {/* the folio number, set huge and faint in the corner */}
-      <span className="b-no" aria-hidden="true">
-        {String(index + 1).padStart(2, "0")}
-      </span>
-
-      <div className="b-cell-in">
-        {/* On the featured card these two are columns: the name is the whole
-            left side at display scale, and everything you can do about it
-            sits on the right. On the supporting cards they simply stack. */}
-        <div className="b-head">
-          {project.featured && (
-            <span className="b-kind" data-scramble>
-              Featured
-            </span>
-          )}
-          <h3 className="b-title">{project.title}</h3>
-        </div>
-        <div className="b-copy">
-          <p className="b-body">{project.body}</p>
-
-          <ul className="b-tags">
-            {project.tags.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-
-          <div className="b-actions">
-            <button
-              className="b-btn b-preview"
-              data-cursor
-              disabled={!live}
-              onClick={(e) => {
-                e.stopPropagation();
-                openPreview({
-                  url: project.url,
-                  title: project.title.toLowerCase().replace(/\s+/g, "-"),
-                });
-              }}
-            >
-              <PlayIcon />
-              preview
-            </button>
-            <a
-              className="b-btn"
-              href={project.repo}
-              target="_blank"
-              rel="noopener"
-              data-cursor
-              onClick={(e) => e.stopPropagation()}
-            >
-              <GithubIcon />
-              code
-            </a>
-          </div>
-        </div>
+      {shot && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export, no optimiser */}
+          <img className="b-img b-img-dim" src={shot} alt="" loading="lazy" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="b-img b-img-lit" src={shot} alt="" loading="lazy" />
+        </>
+      )}
+      <div className="b-copy">
+        <h3 className="b-title">{project.title}</h3>
+        {project.featured && <p className="b-body">{project.body}</p>}
+        <p className="b-tags">{project.tags.join(", ")}</p>
+        <Actions project={project} />
       </div>
     </article>
   );
 }
 
-const byFeatured = (a: Project, b: Project) =>
-  Number(Boolean(b.featured)) - Number(Boolean(a.featured));
+/**
+ * This portfolio, shown as itself: a small copy of the home stage — the lamp,
+ * the cone, the name under it — so the tile is the project rather than a
+ * picture of it.
+ */
+function StageTile({ project, area }: { project: Project; area: string }) {
+  const { open } = useOpen(project);
+  return (
+    <article
+      className="b-cell b-stage"
+      style={{ gridArea: area } as CSSProperties}
+      data-cursor="open"
+      onClick={open}
+    >
+      <div className="b-stage-set" aria-hidden="true">
+        <span className="b-stage-lamp" />
+        <span className="b-stage-beam" />
+        <span className="b-stage-name">
+          Pratyush
+          <br />
+          Garg<i>.</i>
+        </span>
+      </div>
+      <div className="b-copy">
+        <h3 className="b-title">{project.title}</h3>
+        <p className="b-tags">{project.tags.join(", ")}</p>
+        <Actions project={project} />
+      </div>
+    </article>
+  );
+}
 
 export function Projects() {
-  const [filter, setFilter] = useState("all");
-  const cats = Array.from(new Set(PROJECTS.map((p) => p.cat)));
-  // a filter bar with one real category can never change anything — don't ship
-  // a control that does nothing. It returns on its own once a second cat exists.
-  const showFilters = cats.length > 1;
-  const filters = ["all", ...cats];
-
-  /* Filtering removes the cell from the output rather than hiding it in CSS.
-     The grid used to name fixed slots and `display: none` the misses, which
-     left a hole wherever a filtered cell had been — and filtering to a
-     category the featured project is not in emptied the tall slot entirely.
-     An auto-fit track list has nothing to leave a hole in. */
-  const shown = [...PROJECTS].sort(byFeatured).filter((p) => filter === "all" || p.cat === filter);
-
-  /* A cell brought back by a filter has to be visible at once.
-     `useViewEnter` reveals what is above the fold and hands the rest to an
-     IntersectionObserver that unobserves each element as it fires — so a cell
-     rendered after that pass is never observed, and stays at opacity 0 clipped
-     to a single pixel: invisible, and untouchable by the pointer. Changing a
-     filter is a deliberate act on content already on screen; the result should
-     simply be there. The first run is skipped so the page's own entrance
-     stagger still plays. */
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    document
-      .querySelectorAll<HTMLElement>("#bento [data-reveal]")
-      .forEach((el) => el.classList.add("is-in"));
-  }, [filter]);
+  const featured = PROJECTS.find((p) => p.featured);
+  const stage = PROJECTS.find((p) => p.id === "portfolio");
+  const rest = PROJECTS.filter((p) => p !== featured && p !== stage);
+  // every tool across the work, ranked by how many projects use it
+  const uses = new Map<string, number>();
+  PROJECTS.flatMap((p) => p.tags).forEach((t) => uses.set(t, (uses.get(t) ?? 0) + 1));
+  const stack = [...uses].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const most = stack[0]?.[1] ?? 1;
 
   return (
     <div className="container section-top">
-      <SectionHead title="Projects" meta="Selected work — 2025–2026" />
-      <p className="sec-note" data-reveal data-words>
-        Things I&apos;ve built. The list is <em>only getting longer</em>.
-      </p>
+      <span className="ghost-title" aria-hidden="true">
+        Projects
+      </span>
+      <div className="b-head">
+        <SectionHead title="Projects" />
+        <p className="b-count">
+          {PROJECTS.length} projects, 2025 to 2026
+        </p>
+      </div>
 
-      {showFilters && (
-        <div className="b-filters" data-reveal role="group" aria-label="Filter projects">
-          {filters.map((f) => (
-            <button
-              key={f}
-              className={`b-filter${filter === f ? " is-active" : ""}`}
-              onClick={() => setFilter(f)}
-              aria-pressed={filter === f}
-              data-cursor
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* keeps the id the edge-origin hook looks for */}
-      <div className="bento" id="bento" data-shown={shown.length}>
-        {shown.map((p, i) => (
-          <ProjectCell key={p.id} project={p} index={i} />
+      {/* The sheet is composed, not a list: the featured project is the big
+          lit room, this site sits beside it as a miniature of itself, the
+          rest stack down the right, and the bottom row carries what all of it
+          is made of and where the rest of it lives. Projects past the third
+          fall in after it at the same width. */}
+      <div className="bento" id="bento">
+        {featured && <ShotTile project={featured} area="feat" />}
+        {stage && <StageTile project={stage} area="stage" />}
+        {rest.map((p, i) => (
+          <ShotTile key={p.id} project={p} area={i === 0 ? "next" : "auto"} />
         ))}
 
-        {/* real link, real handle — no invented contribution graph */}
+        <div className="b-cell b-stack" style={{ gridArea: "stack" }}>
+          <p className="b-stack-label">Made with</p>
+          <ul className="b-stack-list">
+            {stack.map(([tool, n]) => (
+              <li key={tool}>
+                <span className="b-stack-name">{tool}</span>
+                <span className="b-stack-bar" style={{ "--w": n / most } as CSSProperties} />
+                <span className="b-stack-n">
+                  {n} {n === 1 ? "project" : "projects"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
         <a
           className="b-cell b-github"
+          style={{ gridArea: "gh" }}
           href={LINKS.github}
           target="_blank"
           rel="noopener"
-          data-reveal="wipe"
           data-cursor="github"
         >
-          <span className="b-github-in">
-            <GithubIcon size={18} />
-            <span className="b-github-handle">{LINKS.githubHandle}</span>
-          </span>
-          <span className="b-github-cta">
-            the rest of the work lives here <span className="whisper-arrow">↗</span>
-          </span>
+          <GithubIcon size={22} />
+          <span className="b-github-handle">{LINKS.githubHandle}</span>
+          <span className="b-github-cta">Everything else, in public</span>
         </a>
       </div>
     </div>

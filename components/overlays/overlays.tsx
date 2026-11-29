@@ -1,6 +1,5 @@
 "use client";
 
-import { FlaskConical } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePortfolio } from "@/components/portfolio-provider";
 
@@ -32,34 +31,6 @@ export function Toast() {
 /** The wipe between views: five slats of ink drop in one after another with
  *  the destination's name across them, then lift away. Driven imperatively
  *  from `goTo` so the timing is exact. */
-export function Transition() {
-  const { transitionRef } = usePortfolio();
-  return (
-    <div className="transition" ref={transitionRef} aria-hidden="true">
-      <div className="t-slats">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <div className="t-logo" />
-      <div className="t-folio" />
-    </div>
-  );
-}
-
-/** Scroll telemetry, bottom-left: the view you are on and how far down it. */
-export function Readout({ view }: { view: string }) {
-  return (
-    <div className="readout" aria-hidden="true">
-      <span className="readout-view">{view}</span>
-      <span className="readout-val">000</span>
-      <span>%</span>
-    </div>
-  );
-}
-
 /** A mini in-site browser — the portfolio can preview itself, recursively. */
 export function PreviewWindow() {
   const { preview, openPreview } = usePortfolio();
@@ -111,7 +82,7 @@ export function PreviewWindow() {
               rel="noopener"
               data-cursor
             >
-              visit ↗
+              visit
             </a>
           )}
           <button
@@ -184,21 +155,4 @@ export function Lightbox() {
       </button>
     </div>
   );
-}
-
-export function McToast({ shown }: { shown: boolean }) {
-  return (
-    <div className={`mc-toast${shown ? " is-show" : ""}`} aria-hidden={!shown}>
-      <span className="mc-icon">
-        <FlaskConical size={18} strokeWidth={1.8} aria-hidden="true" />
-      </span>
-      <span className="mc-text">
-        <b>Achievement Get!</b>How Did We Get Here?
-      </span>
-    </div>
-  );
-}
-
-export function CrtOverlay() {
-  return <div className="crt-overlay" aria-hidden="true" />;
 }

@@ -1,6 +1,8 @@
 /** One <span> per glyph, indexed so the stylesheet can stagger them. Each
  *  word is its own unbreakable box, so lines still wrap between words and
  *  never between letters. */
+import { Mark } from "@/components/fx/marks";
+
 export function Chars({ text }: { text: string }) {
   let i = 0;
   return (
@@ -53,14 +55,14 @@ export function SectionHead({
 
   return (
     <header className={cls} data-reveal data-pass>
-      {/* the station on the global line: an outline until the reader is past
-          it, filled after */}
-      <span className="sec-station" aria-hidden="true" />
       <h2 className="sec-title" aria-label={title}>
         <Chars text={title} />
       </h2>
       {meta && (
         <span className="sec-meta" data-scramble>
+          {/* the drawn mark is the section's character; the meta line beside
+              it is its caption. One per section, never two. */}
+          <Mark name="arc" className="mark-sec" />
           {meta}
         </span>
       )}

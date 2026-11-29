@@ -58,7 +58,7 @@ function AchievementRow({ item }: { item: Achievement }) {
             open();
           }}
         >
-          View the scan <span className="whisper-arrow">↗</span>
+          View the scan
         </button>
       ) : (
         <span className="ach-view is-none">no scan filed</span>
@@ -86,10 +86,10 @@ export function Achievements() {
               <span className="ach-empty-kind">No entries filed</span>
               <p>
                 Nothing filed yet. Certificates and placements go here as they
-                happen. <em>Watch this space</em>.
+                happen, and the first few are on their way.
               </p>
               <p className="ach-empty-note">
-                Currently applying to: everything interesting.
+                Currently applying to anything that looks interesting.
               </p>
             </div>
             <span className="ach-empty-year">2026</span>
@@ -100,7 +100,7 @@ export function Achievements() {
       ) : (
         <>
           <p className="sec-note" data-reveal>
-            Small for now. <em>Watch this space</em>.
+            A short list for now, and it grows as the work does.
           </p>
           <div className="ach-list">
             {ACHIEVEMENTS.map((a) => (

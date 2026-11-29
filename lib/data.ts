@@ -3,14 +3,6 @@
    lives here — add a project by adding an object, not by copying a <div>.
    ▼ marks the spots meant to be edited.
    ============================================================ */
-import {
-  ChartColumn,
-  Clapperboard,
-  Code2,
-  Guitar,
-  MoonStar,
-  Rocket,
-} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { asset } from "@/lib/utils";
 /** The tab title at rest. Per-view titles hang off it; so does the metadata. */
@@ -38,63 +30,60 @@ export const LINKS = {
      palette row) follow it with no other change. */
   resume: "https://www.linkedin.com/in/devpratyushgarg/",
 };
+/* Where the page was made. A technical drawing prints its own origin in the
+   corner, and this is the one piece of hero chrome that is a measurement
+   rather than a flourish — Delhi's actual coordinates. */
+export const ORIGIN = {
+  lat: "28.7041° N",
+  lon: "77.1025° E",
+  place: "Delhi, India",
+};
+
+
 /** Day and month only — the year is never needed and never shown. */
 export const BIRTHDAY = { day: 27, month: 5 };
-export const EYEBROW_LINES = [
-  "open to internships & collabs",
-  "fueled by curiosity, mostly",
-  "probably debugging right now",
-  "cinephile with a compiler",
-  "building something at 2 a.m.",
-];
-export const TYPE_WORDS = [
-  "websites",
-  "web experiences",
-  "data crunchers",
-  "ideas into code",
-];
 export const MARQUEE = [
-  "HTML",
-  "CSS",
-  "JavaScript",
+  "TypeScript",
+  "React",
+  "Next.js",
   "Python",
   "NumPy",
   "Pandas",
   "C",
-  "clean code",
-  "dark mode enjoyer",
+  "Firebase",
+  "Docker",
 ];
 export const WHAT_I_DO = [
   {
-    icon: Code2,
     title: "Building for the web",
-    body: "I like making the web feel less like software and more like something worth exploring. React, JavaScript, interaction, motion, and an unhealthy eye for tiny details.",
+    body: "React and TypeScript interfaces, with care for how they move and the details most people skip.",
   },
   {
-    icon: ChartColumn,
     title: "Data & Python",
-    body: "Give me a messy dataset and I'll probably disappear into NumPy and Pandas for a while. I like finding patterns, cleaning chaos, and making numbers useful.",
+    body: "Cleaning messy datasets and finding what they say, with NumPy and Pandas.",
   },
   {
-    icon: Rocket,
     title: "Figuring things out",
-    body: "C, computer science, new frameworks, unfamiliar problems. I'm still early in the journey, but I learn fastest when there's something real to build and a reason to understand what's underneath it.",
+    body: "C, computer science fundamentals, and whatever the next project needs.",
   },
 ];
 /* "Lines in this site" is `wc -l styles/portfolio.css`, rounded down to the
    nearest hundred so it stays true between commits. The ∞ that closes the row
    is ComboStat in hero.tsx, not an entry here. */
+/* Four figures a reader can check against the rest of the site: the projects
+   are in PROJECTS, the internship and the year leading Byte Club are both in
+   TIMELINE, and the year of study follows from the same entry. Nothing here
+   is a joke standing in for a number. */
 export const STATS = [
-  { count: 6100, suffix: "+", label: "lines in this site" },
-  { count: 12, suffix: "", label: "late nights" },
-  { count: 47, suffix: "", label: "tabs open. somehow." },
+  { count: 3, suffix: "", label: "projects shipped" },
+  { count: 1, suffix: "", label: "ML internship" },
+  { count: 1, suffix: "yr", label: "leading Byte Club" },
 ];
 /* ---------------- about ---------------- */
 export const CHIPS = [
-  "B.Tech CS · FoT DU",
+  "B.Tech CS, FoT, University of Delhi",
   "Delhi, India",
-  "night-owl coder",
-  "fast learner",
+  "Open to internships",
 ];
 /* Only milestones that are actually documented — no invented roles or dates.
    Ordered oldest → newest so the section reads as progression, and each entry
@@ -107,17 +96,17 @@ export const TIMELINE = [
   },
   {
     date: "Aug 2025",
-    title: "B.Tech Computer Science, Faculty of Technology, University of Delhi",
+    title: "B.Tech Computer Science, University of Delhi",
     body: "Started the degree. The coding habit was already there; college gave it deadlines, a syllabus, and other people who cared about it.",
   },
   {
     date: "Jul 2026",
     title: "Machine Learning Intern, Experion Labs",
-    body: "Spent a month doing machine learning outside the classroom. Worked on project-based assignments, dealt with real-world tasks, and got a taste of what building in an industry setting actually looks like.",
+    body: "Spent a month doing machine learning outside the classroom. Worked on project-based assignments, worked on client-style tasks, and got a taste of what building in an industry setting actually looks like.",
   },
   {
     date: "Aug 2026",
-    title: "Second year begins",
+    title: "Second year of the B.Tech",
     body: "More C, more JavaScript, and more data work with NumPy and Pandas.",
   },
 ];
@@ -169,20 +158,17 @@ export const SKILLS: Skill[] = [
 ];
 export const BEYOND = [
   {
-    icon: Clapperboard,
     title: "Cinephile",
-    body: "Movies and series, religiously. Ratings live on ",
-    link: { label: "letterboxd · @MrCreoid ↗", href: LINKS.letterboxd },
+    body: "Films and series, rated on",
+    link: { label: "Letterboxd", href: LINKS.letterboxd },
   },
   {
-    icon: Guitar,
     title: "Guitarist",
-    body: "Riffs between builds. The guitar comes out exactly when the bugs start winning.",
+    body: "Comes out when the bugs start winning.",
   },
   {
-    icon: MoonStar,
     title: "Night owl",
-    body: "Best ideas arrive after midnight. Sleep schedule: genuinely figuring it out.",
+    body: "Most of the good ideas arrive after midnight.",
   },
 ];
 export const FLIP_FACTS = [
@@ -225,7 +211,7 @@ export const PROJECTS: Project[] = [
     shot: true,
     kind: "project",
     title: "This portfolio",
-    body: "The site you're reading. Next.js, TypeScript and a hand-written stylesheet, with view routing, a canvas constellation, physics toys, and more secrets than it admits to.",
+    body: "The site you're reading. Next.js, TypeScript and a hand-written stylesheet, with a spotlit stage you can switch off with a pull cord, physics toys, and more secrets than it admits to.",
     tags: ["Next.js", "TypeScript", "Tailwind CSS"],
     cat: "web",
     url: asset("/"),

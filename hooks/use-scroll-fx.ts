@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type Lenis from "lenis";
 import type { View } from "@/lib/data";
-import { Flip, gsap, ScrollTrigger, getLenis, startLenis } from "@/lib/scroll";
+import { gsap, ScrollTrigger, getLenis, startLenis } from "@/lib/scroll";
 import { prefersReducedMotion, splitWords } from "@/lib/fx";
 
 const $$ = <T extends Element = HTMLElement>(s: string, c: ParentNode = document) =>
@@ -118,19 +118,9 @@ export function useScrollChrome(ready: boolean) {
     const lenis = startLenis();
     if (!lenis) return;
 
-    const header = document.querySelector<HTMLElement>(".header");
     const rule = document.querySelector<HTMLElement>(".progress-rule");
-    const val = document.querySelector<HTMLElement>(".readout-val");
-    let hidden = false;
-
     const onScroll = (l: Lenis) => {
-      const down = l.direction === 1 && l.scroll > 120;
-      if (down !== hidden) {
-        hidden = down;
-        header?.classList.toggle("is-hidden", down);
-      }
       if (rule) rule.style.transform = `scaleX(${l.progress})`;
-      if (val) val.textContent = String(Math.round(l.progress * 100)).padStart(3, "0");
     };
     /* The velocity skew is gone. It wrote a skewY() onto the whole active view
        every frame from the scroll speed, which sheared every line of type on
@@ -143,7 +133,6 @@ export function useScrollChrome(ready: boolean) {
 
     return () => {
       lenis.off("scroll", onScroll);
-      header?.classList.remove("is-hidden");
     };
   }, [ready]);
 }
@@ -235,20 +224,6 @@ export function useViewScrollFx(view: View, ready: boolean) {
       for (const el of $$("[data-ink]", root)) {
         inkFill(el);
       }
-      // the line down the left rule: one draw across the whole view, from
-      // the top of the page to where the footer takes over
-      const line = $$(".view-line > i", root);
-      if (line.length) {
-        gsap.fromTo(
-          line,
-          { scaleY: 0 },
-          {
-            scaleY: 1,
-            ease: "none",
-            scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub: true },
-          },
-        );
-      }
       /* The field is the hero's atmosphere and nothing beyond it.
          `data-view` already drops it on the other four views, but the home
          view is four screens tall and the wash was following the reader all
@@ -323,170 +298,4 @@ export function useViewScrollFx(view: View, ready: boolean) {
       }
     };
   }, [view, ready]);
-}
-
-/**
- * The name becomes the marquee.
- *
- * As the hero leaves, the fifteen letters of "I'M PRATYUSH GARG" lift off their
- * lines, fly, and land on the fifteen empty slots at the head of the red band —
- * which then carries them along with everything else. Scroll back up and they
- * fly home.
- *
- * The geometry is measured once per refresh with GSAP's `Flip.fit`, and only
- * the two things that move afterwards are tracked per frame: the band's own
- * translation, and the parallax on the title's three lines. Neither costs a
- * layout read.
- */
-export function useNameToMarquee(active: boolean) {
-  useEffect(() => {
-    if (!active || prefersReducedMotion()) return;
-    /* Only where the composition it belongs to exists. Below the stack
-       breakpoint the hero is a single column with the figure in a band of his
-       own, and the flight path runs straight across the two calls to action —
-       fifteen glyphs scattered over the buttons read as debris, not as a name
-       taking off. The name stays where it is on a phone. */
-    if (!matchMedia("(min-width: 46.0625em)").matches) return;
-    const title = document.querySelector<HTMLElement>(".hero-title");
-    const hero = document.querySelector<HTMLElement>(".hero");
-    const track = document.querySelector<HTMLElement>(".marquee-track");
-    if (!title || !hero || !track) return;
-
-    const letters = $$(".h-letter > i", title);
-    // the band is doubled for the loop, so only the first copy of each slot is
-    // a landing site — the second is there to keep the two halves identical
-    const slots = $$(".m-t", track).slice(0, letters.length);
-    const lines = $$(".line", title);
-    if (letters.length !== slots.length || !letters.length) return;
-
-    type Fit = { x: number; y: number; scaleX: number; scaleY: number };
-    let fits: Fit[] = [];
-    let lineOf: number[] = [];
-    let baseY: number[] = [];
-    let trackX0 = 0;
-    let half = 1;
-    let ready = false;
-    /** Whole band repeats already taken off the letters' travel. Only ever
-     *  changed at the two ends of the flight — see `apply`. */
-    let wrapK = 0;
-
-    /** The inline transform the marquee driver wrote this frame — read from the
-     *  attribute, never from getComputedStyle, so nothing is recalculated. */
-    const trackX = () => Number(/translate3d\(([-\d.]+)px/.exec(track.style.transform)?.[1] ?? 0);
-    const lineY = (i: number) => Number(gsap.getProperty(lines[i], "y")) || 0;
-
-    const measure = () => {
-      // Flip.fit reads boxes, so the letters have to be standing at home
-      gsap.set(letters, { clearProps: "transform" });
-      lineOf = letters.map((el) => lines.indexOf(el.closest(".line") as HTMLElement));
-      baseY = lines.map((_, i) => lineY(i));
-      trackX0 = trackX();
-      half = repeatWidth(track) || 1;
-      wrapK = 0;
-      wasHome = false;
-      wasFlying = false;
-      // no `absolute` here: Flip applies position:absolute to the element as a
-      // side effect even in getVars mode, and fifteen absolutely positioned
-      // glyphs collapse their spans to nothing and stack on the line's origin
-      fits = letters.map(
-        (el, i) => Flip.fit(el, slots[i], { scale: true, getVars: true }) as Fit,
-      );
-      ready = fits.every((f) => f && isFinite(f.x) && isFinite(f.y));
-      apply();
-    };
-
-    const state = { p: 0 };
-    // 0.02 per letter, so the last one leaves a beat after the first
-    const STAGGER = 0.02;
-    const span = 1 - STAGGER * (letters.length - 1);
-
-    let wasHome = false;
-    let wasFlying = false;
-    /** The grab physics' element: the span the glyph sits in. */
-    const spans = letters.map((el) => el.parentElement as HTMLElement);
-    const apply = () => {
-      if (!ready) return;
-      const p = state.p;
-      /* The band repeats every half its width, so a letter that would travel a
-         full repeat can continue on the next copy of its slot instead. That
-         swap is only invisible at the two ends of the flight — landed, the two
-         copies are the same glyph in the same place; home, nothing is drawn.
-         Wrapping mid-air teleports the letter `half * p` pixels sideways, which
-         is the glitch you get by scrolling up and down: the band reverses with
-         you (see the marquee driver's `l.direction`), so its travel walks back
-         and forth across one wrap boundary and crosses it again and again. */
-      const raw = trackX() - trackX0;
-      if (p < 0.0005 || p > 0.999) wrapK += Math.round((raw - wrapK) / half) * half;
-      // at rest the letters are home and nothing needs writing — this runs on
-      // every frame the home view is on screen, which is most of them
-      if (p < 0.0005) {
-        if (wasHome) return;
-        wasHome = true;
-        wasFlying = false;
-        gsap.set(letters, { clearProps: "transform" });
-        title.classList.remove("is-flying");
-        return;
-      }
-      wasHome = false;
-      if (!wasFlying) {
-        wasFlying = true;
-        /* A letter flung a moment ago is still springing home on its own
-           transition, on the span that wraps the glyph the flight is about to
-           drive. Left alone it takes off from wherever the spring had got to,
-           which reads as one letter out of formation. Grabbed letters are
-           somebody's hand — those are left where they are. */
-        for (const el of spans) {
-          if (el.classList.contains("is-grabbed")) continue;
-          el.style.transition = "";
-          el.style.transform = "";
-        }
-      }
-      title.classList.add("is-flying");
-      const dx = raw - wrapK;
-      const drifts = lines.map((_, i) => lineY(i) - baseY[i]);
-
-      letters.forEach((el, i) => {
-        const f = fits[i];
-        const t = Math.max(0, Math.min(1, (p - i * STAGGER) / span));
-        const drift = drifts[lineOf[i]];
-        // the stagger belongs to the flight itself. The band's travel and the
-        // title's parallax are the page moving underneath all fifteen at once,
-        // so they carry the shared progress — stagger them and the name splays
-        // apart in mid-air instead of flying as a name.
-        gsap.set(el, {
-          x: f.x * t + dx * p,
-          y: f.y * t - drift * p,
-          scaleX: 1 + (f.scaleX - 1) * t,
-          scaleY: 1 + (f.scaleY - 1) * t,
-          force3D: true,
-        });
-      });
-    };
-
-    const tween = gsap.to(state, {
-      p: 1,
-      ease: "none",
-      scrollTrigger: {
-        trigger: hero,
-        start: "40% top",
-        end: "bottom top",
-        scrub: 0.6,
-        invalidateOnRefresh: true,
-      },
-    });
-
-    gsap.ticker.add(apply);
-    ScrollTrigger.addEventListener("refresh", measure);
-    const raf = requestAnimationFrame(measure);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      gsap.ticker.remove(apply);
-      ScrollTrigger.removeEventListener("refresh", measure);
-      tween.scrollTrigger?.kill();
-      tween.kill();
-      gsap.set(letters, { clearProps: "transform" });
-      title.classList.remove("is-flying");
-    };
-  }, [active]);
 }

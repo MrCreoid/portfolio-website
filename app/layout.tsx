@@ -1,35 +1,45 @@
 import type { Metadata, Viewport } from "next";
 import { SITE_TITLE } from "@/lib/data";
-import { Archivo, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Archivo, IBM_Plex_Mono, Unbounded } from "next/font/google";
 import "./globals.css";
+import { MarkDefs } from "@/components/fx/marks";
 
-/* The type system is three voices: a heavy grotesque for display and body, a
-   serif for the editorial lede and the film reviews, a mono for every label,
-   number and piece of metadata. Nothing else. */
+/* The type system is two voices: a heavy grotesque for display and body, and
+   a mono for every label, number and piece of metadata. Nothing else. The
+   editorial register is a step in size, measure and colour inside the
+   grotesque — not a third family. A serif here would read as decoration in a
+   system whose whole argument is technical documentation. */
 
 /* Variable, and with the width axis included: the section titles open from a
    condensed 62 to 100 as they rise, and stretch past it under the pointer.
    No `weight` here on purpose — asking for static weights loads the static
-   family, and `axes` is only available on the variable one. */
+   family, and `axes` is only available on the variable one. Italic comes
+   along because the editorial voice leans on <em> and a synthesised oblique
+   on a condensed grotesque shears the counters. */
 const archivo = Archivo({
   variable: "--font-archivo",
   subsets: ["latin"],
   axes: ["wdth"],
-  display: "swap",
-});
-
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
-  subsets: ["latin"],
-  weight: ["400"],
   style: ["normal", "italic"],
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
+
+/* The name's face: Unbounded at its heaviest, very wide, set once across
+   the stage. Only the name and its echoes (the corner mark, the 404) use it. */
+const unbounded = Unbounded({
+  variable: "--font-unbounded",
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  weight: ["800", "900"],
+  display: "swap",
+});
+
+/* IBM Plex Mono carries every label, coordinate, folio and annotation — the
+   technical-documentation register the whole system is pinned to. */
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -89,9 +99,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={`${archivo.variable} ${plexMono.variable} ${unbounded.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {/* the line-drawn marks, defined once for the whole document */}
+        <MarkDefs />
+        {children}
+      </body>
     </html>
   );
 }

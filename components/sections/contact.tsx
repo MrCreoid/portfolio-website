@@ -262,7 +262,7 @@ export function Contact() {
             </div>
             <div>
               <dt>Open to</dt>
-              <dd data-scramble>Internships · collaborations</dd>
+              <dd data-scramble>Internships and collaborations</dd>
             </div>
             <div>
               <dt>Replies in</dt>
@@ -321,7 +321,7 @@ export function Contact() {
               I read everything, and usually reply within a day or two.
             </p>
             <button className="rc-again" onClick={restart} data-cursor>
-              Send another <span className="whisper-arrow">→</span>
+              Send another
             </button>
           </div>
         ) : (
@@ -418,9 +418,6 @@ export function Contact() {
                 ) : (
                   <>
                     <Send className="btn-plane" size={15} strokeWidth={2} aria-hidden="true" />
-                    <span className="arrow" aria-hidden="true">
-                      →
-                    </span>
                   </>
                 )}
               </button>

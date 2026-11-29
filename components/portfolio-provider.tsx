@@ -14,8 +14,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { NAV, SITE_TITLE, VIEWS, View } from "@/lib/data";
-import { inkBurst, refreshInk } from "@/hooks/use-ambient";
-import { prefersReducedMotion, scramble, setParticleTheme, wait } from "@/lib/fx";
+import { prefersReducedMotion } from "@/lib/fx";
 import { readPaper, serverPaper, subscribePaper, togglePaper } from "@/lib/paper";
 import { scrollTop } from "@/lib/scroll";
 
@@ -45,11 +44,8 @@ type PortfolioValue = {
       opener it registers here rather than through `setGameOpen` */
   gameOpenerRef: RefObject<() => void>;
   playGame: () => void;
-  menuOpen: boolean;
-  setMenuOpen: (v: boolean | ((p: boolean) => boolean)) => void;
   toastMsg: string;
   toastShown: boolean;
-  transitionRef: RefObject<HTMLDivElement | null>;
 };
 
 const Ctx = createContext<PortfolioValue | null>(null);
@@ -68,7 +64,6 @@ export function usePortfolio() {
 
 export function PortfolioProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<View>("home");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [cozy, setCozy] = useState(false);
   const [crt, setCrt] = useState(false);
   /* The plate the reader left it on, read from the store rather than held
@@ -83,7 +78,6 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const [toastShown, setToastShown] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const transitionRef = useRef<HTMLDivElement | null>(null);
   const animating = useRef(false);
 
   /** The view the reader was last on, so a genuine change can be told apart
@@ -100,8 +94,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     toastTimer.current = setTimeout(() => setToastShown(false), ms);
   }, []);
 
-  /* the slats drop, the view swaps underneath them, the slats lift. The
-     click's centre is kept for the label, which leans toward where you were. */
+  /* the page recedes and the next one settles into focus (see below) */
   const goTo = useCallback(
     /* `push` is false only for the back button, which has already moved the
        address bar — pushing there would bury the entry it just came back to */
@@ -112,50 +105,53 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         return;
       }
       animating.current = true;
-      setMenuOpen(false);
       // the address bar moves with the click, not a slat-length later
       if (push) {
         history.pushState(null, "", name === "home" ? location.pathname + location.search : `#${name}`);
       }
 
-      const el = transitionRef.current;
-      if (prefersReducedMotion() || !el) {
+      const main = document.getElementById("main");
+      if (prefersReducedMotion() || !main) {
         setView(name);
         scrollTop();
         animating.current = false;
         return;
       }
 
-      el.style.setProperty("--cx", (cx ?? innerWidth / 2) + "px");
-      el.style.setProperty("--cy", (cy ?? innerHeight / 2) + "px");
-      // the ink goes first: a splat thrown from the click the slats are about
-      // to wipe over
-      inkBurst(cx ?? innerWidth / 2, cy ?? innerHeight / 2, 12, 1.5, 90);
-      // the destination resolves out of noise rather than simply being there,
-      // and its folio number underneath says where it sits in the set
-      const logo = el.querySelector<HTMLElement>(".t-logo");
-      if (logo) {
-        const label = NAV.find((n) => n.id === name)?.label ?? name;
-        logo.dataset.text = label;
-        logo.textContent = label;
-        delete logo.dataset.busy;
-        scramble(logo, 380);
-      }
-      const folio = el.querySelector<HTMLElement>(".t-folio");
-      if (folio) {
-        const n = VIEWS.indexOf(name) + 1;
-        folio.textContent = `${String(n).padStart(2, "0")} / ${String(VIEWS.length).padStart(2, "0")}`;
-      }
-      el.classList.add("is-covering");
-      await wait(760);
+      /* Depth, not a wipe: the page you are leaving recedes (eases back,
+         fades), and the next one settles in from just in front. Transform
+         and opacity only: a blur over the whole page halved the frame rate. `cx` is kept so the
+         movement leans from the pill you pressed. */
+      const ox = cx === undefined ? 50 : (cx / innerWidth) * 100;
+      main.style.transformOrigin = `${ox}% 100%`;
+      const leave = main.animate(
+        [
+          { opacity: 1, transform: "scale(1)" },
+          { opacity: 0, transform: "scale(0.975)" },
+        ],
+        { duration: 240, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+      );
+      await leave.finished;
 
-      setView(name);
+      // back to the top while the old page is out of sight, before the swap:
+      // reset after it, and the scroll triggers re-measuring the new page put
+      // the old position straight back
+      scrollTop();
+      await new Promise(requestAnimationFrame);
+      flushSync(() => setView(name));
       scrollTop();
 
-      el.classList.add("is-leaving");
-      await wait(780);
-
-      el.classList.remove("is-covering", "is-leaving");
+      const enter = main.animate(
+        [
+          { opacity: 0, transform: "scale(1.02)" },
+          { opacity: 1, transform: "scale(1)" },
+        ],
+        { duration: 520, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" },
+      );
+      leave.cancel();
+      await enter.finished;
+      enter.cancel();
+      main.style.transformOrigin = "";
       animating.current = false;
     },
     [view],
@@ -256,13 +252,6 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     document.body.classList.toggle("is-crt", crt);
   }, [crt]);
 
-  useEffect(() => {
-    setParticleTheme(crt, cozy, paper);
-    // the constellation reads the theme every frame; the fluid was built with
-    // one palette and has to be told the plate changed colour
-    refreshInk();
-  }, [crt, cozy, paper]);
-
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   const value = useMemo<PortfolioValue>(
@@ -285,13 +274,10 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       setGameOpen,
       gameOpenerRef,
       playGame,
-      menuOpen,
-      setMenuOpen,
       toastMsg,
       toastShown,
-      transitionRef,
     }),
-    [view, goTo, openDeepLink, toast, playGame, cozy, crt, paper, flipPaper, preview, lightbox, gameOpen, menuOpen, toastMsg, toastShown],
+    [view, goTo, openDeepLink, toast, playGame, cozy, crt, paper, flipPaper, preview, lightbox, gameOpen, toastMsg, toastShown],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

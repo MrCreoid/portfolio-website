@@ -19,39 +19,13 @@ export const prefersReducedMotion = () =>
 export const hasFinePointer = () =>
   typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 
-/* ---------------- particle palette (crt > cozy > ember) ---------------- */
-
-export type ParticleTheme = { dot: string; line: string };
-
-/** Mutated in place so the running canvas loop picks changes up on its next frame. */
-export const particleTheme: ParticleTheme = {
-  dot: "rgba(255, 90, 90, 0.5)",
-  line: "255, 34, 51",
-};
-
-export function setParticleTheme(crt: boolean, cozy: boolean, paper = false) {
-  if (crt) {
-    particleTheme.dot = "rgba(74, 222, 128, 0.5)";
-    particleTheme.line = "34, 197, 94";
-  } else if (cozy) {
-    particleTheme.dot = "rgba(251, 191, 36, 0.45)";
-    particleTheme.line = "245, 158, 11";
-  } else if (paper) {
-    // a constellation of pinpricks in the sheet, not points of light on it
-    particleTheme.dot = "rgba(142, 12, 32, 0.42)";
-    particleTheme.line = "20, 16, 15";
-  } else {
-    particleTheme.dot = "rgba(255, 90, 90, 0.5)";
-    particleTheme.line = "255, 34, 51";
-  }
-}
 
 /* ---------------- confetti & floaty bits ---------------- */
 
 export function confetti(x: number, y: number, n = 24, cozy = false) {
   const colors = cozy
     ? ["#f59e0b", "#fbbf24", "#fb923c", "#fde68a"]
-    : ["#ff2233", "#ff7d6b", "#ff5a5a", "#7d0b1e", "#ffe0dd"];
+    : ["#1558c9", "#5b96ff", "#2e7bff", "#d4ff24", "#e9eef8"];
 
   for (let i = 0; i < n; i++) {
     const bit = document.createElement("span");
