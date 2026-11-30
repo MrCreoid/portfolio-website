@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { LINKS, PROJECTS, type Project } from "@/lib/data";
 import { asset } from "@/lib/utils";
 import { usePortfolio } from "@/components/portfolio-provider";
+import { GhostTitle } from "@/components/layout/ghost-title";
 import { SectionHead } from "@/components/layout/section-head";
 
 function PlayIcon() {
@@ -154,9 +155,7 @@ export function Projects() {
 
   return (
     <div className="container section-top">
-      <span className="ghost-title" aria-hidden="true">
-        Projects
-      </span>
+      <GhostTitle>Projects</GhostTitle>
       <div className="b-head">
         <SectionHead title="Projects" />
         <p className="b-count">

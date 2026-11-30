@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GhostTitle } from "@/components/layout/ghost-title";
 import { BEYOND, LINKS, SKILLS, TIMELINE, WHAT_I_DO } from "@/lib/data";
 import { useNavClick } from "@/components/layout/header";
 import { DeskFigure } from "@/components/fx/desk-figure";
@@ -22,9 +23,7 @@ export function About() {
   return (
     <div className="container section-top about">
       {/* the page's name, huge and blurred behind it, as the home page sets the name */}
-      <span className="ghost-title" aria-hidden="true">
-        About
-      </span>
+      <GhostTitle>About</GhostTitle>
 
       <section className="ab-intro">
         <div>

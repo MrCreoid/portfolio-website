@@ -6,7 +6,10 @@
  * shading, lit from the screen and from above.
  *
  * Three parts carry `data-part` (film, night, guitar) so About can light one
- * and let the rest fall back. Static markup; nothing here moves on its own.
+ * and let the rest fall back. The room around them keeps living on its own
+ * (CSS, see "Off the clock, alive"): the lamp's glow breathes and dust drifts
+ * up through it, the plant sways, clouds cross the moon, stars twinkle and
+ * now and then one falls.
  */
 export function DeskFigure() {
   return (
@@ -59,7 +62,37 @@ export function DeskFigure() {
           <stop offset="0" stopColor="#f0d79c" />
           <stop offset="1" stopColor="#8a6326" />
         </linearGradient>
+        <radialGradient id="df-lampglow">
+          <stop offset="0" stopColor="#ffd9a0" stopOpacity="0.45" />
+          <stop offset="0.45" stopColor="#ffcf8a" stopOpacity="0.12" />
+          <stop offset="1" stopColor="#ffcf8a" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="df-glass">
+          <rect x="516" y="38" width="170" height="152" rx="3" />
+        </clipPath>
       </defs>
+
+      {/* the floor line */}
+      <rect x="0" y="547" width="720" height="1.5" fill="#5a2a1c" opacity="0.6" />
+
+      {/* a standing lamp in the corner: its glow breathes, dust drifts up
+          through the light */}
+      <g className="df-lamp">
+        <circle className="df-lamp-glow" cx="96" cy="300" r="150" fill="url(#df-lampglow)" />
+        <ellipse cx="96" cy="548" rx="26" ry="5" fill="#2a140a" />
+        <rect x="94" y="284" width="4" height="264" fill="url(#df-leg)" />
+        <path d="M70 284h52l-10-40H80z" fill="#e8d5b5" />
+        <path d="M70 284h52l-10-40H80z" fill="#ffcf8a" opacity="0.35" />
+        <ellipse cx="96" cy="284" rx="26" ry="3" fill="#fff1d6" opacity="0.9" />
+        <g className="df-motes" fill="#ffe2b0">
+          <circle cx="80" cy="330" r="1.4" />
+          <circle cx="110" cy="360" r="1.1" />
+          <circle cx="92" cy="400" r="1.6" />
+          <circle cx="122" cy="320" r="1" />
+          <circle cx="70" cy="380" r="1.2" />
+          <circle cx="104" cy="420" r="1.3" />
+        </g>
+      </g>
 
 
       {/* the wall: a film poster, and a window with the moon in it */}
@@ -86,7 +119,14 @@ export function DeskFigure() {
         <circle cx="640" cy="82" r="44" fill="#f6ecd6" opacity="0.08" />
         <circle cx="630" cy="76" r="4" fill="#e3d4b6" />
         <circle cx="648" cy="92" r="6" fill="#e3d4b6" />
-        <g fill="#f3eadb">
+        <g clipPath="url(#df-glass)">
+          <g className="df-clouds" fill="#3a2230">
+            <path d="M470 96c0-8 8-12 15-9 3-9 18-10 22 0 9-2 15 4 13 11h-50z" opacity="0.85" />
+            <path d="M440 150c0-6 6-9 11-7 2-7 14-8 17 0 7-1 11 3 10 8h-38z" opacity="0.7" />
+          </g>
+          <path className="df-shoot" d="M560 54l38 18" stroke="#f6ecd6" strokeWidth="1.4" strokeLinecap="round" />
+        </g>
+        <g className="df-stars" fill="#f3eadb">
           <circle cx="540" cy="62" r="1.6" />
           <circle cx="566" cy="104" r="1.2" />
           <circle cx="552" cy="150" r="1.6" />
@@ -108,6 +148,28 @@ export function DeskFigure() {
         <rect x="24" y="426" width="360" height="2.5" rx="1" fill="#c48a55" opacity="0.7" />
         {/* the screen's light on the desktop */}
         <ellipse cx="196" cy="428" rx="170" ry="16" fill="url(#df-spill)" />
+      </g>
+
+      {/* a wall shelf: books, and a plant that sways */}
+      <g>
+        <rect x="70" y="104" width="250" height="6" rx="2" fill="url(#df-wood)" />
+        <rect x="70" y="104" width="250" height="1.5" fill="#c48a55" opacity="0.6" />
+        <rect x="86" y="70" width="12" height="34" rx="1.5" fill="#7a2436" />
+        <rect x="99" y="76" width="10" height="28" rx="1.5" fill="#c9a45f" />
+        <rect x="110" y="66" width="14" height="38" rx="1.5" fill="#e8d5b5" />
+        <rect x="125" y="74" width="9" height="30" rx="1.5" fill="#4a1626" />
+        <rect x="138" y="80" width="11" height="24" rx="1.5" fill="#9c6a3a" transform="rotate(14 143 104)" />
+        <rect x="200" y="92" width="34" height="12" rx="2" fill="#3a1a22" />
+        <rect x="204" y="84" width="28" height="8" rx="2" fill="#5a2a32" />
+        <g transform="translate(286 104)">
+          <path d="M-12 0h24l-3-16h-18z" fill="#b9a07c" />
+          <g className="df-plant" fill="none" stroke="#6f8a52" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M0-16c-2-10-10-16-18-18" />
+            <path d="M0-16c1-12 6-20 14-24" />
+            <path d="M0-16c0-8-1-16 0-24" />
+            <path d="M-2-14c-6 4-12 14-14 26" />
+          </g>
+        </g>
       </g>
 
       {/* the monitor: stand, bezel, and a screen of code */}

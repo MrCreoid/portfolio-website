@@ -5,6 +5,7 @@ import { ACHIEVEMENTS, type Achievement } from "@/lib/data";
 import { usePortfolio } from "@/components/portfolio-provider";
 import { FallbackImage } from "@/components/ui/fallback-image";
 import { SectionHead } from "@/components/layout/section-head";
+import { GhostTitle } from "@/components/layout/ghost-title";
 
 function AchievementRow({ item }: { item: Achievement }) {
   const { openLightbox } = usePortfolio();
@@ -70,6 +71,7 @@ function AchievementRow({ item }: { item: Achievement }) {
 export function Achievements() {
   return (
     <div className="container section-top">
+      <GhostTitle>Achievements</GhostTitle>
       <SectionHead
         title="Achievements"
         variant="margin"

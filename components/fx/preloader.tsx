@@ -99,16 +99,13 @@ export function Preloader({ onDone }: { onDone: () => void }) {
       });
       if (cancelled) return;
 
-      // 4. the light catches
+      // 4. the light comes up: one smooth warm-up, lens and beam together,
+      // ending exactly as the stage's own light looks
       root.classList.add("is-lit");
-      void play(beam, [
-        { opacity: 0 },
-        { opacity: 0.9, offset: 0.12 },
-        { opacity: 0.1, offset: 0.22 },
-        { opacity: 1, offset: 0.38 },
-        { opacity: 0.4, offset: 0.48 },
-        { opacity: 1 },
-      ], { duration: 700, easing: "linear" });
+      void play(beam, [{ opacity: 0 }, { opacity: 1 }], {
+        duration: 650,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      });
       // the hand lets go: the cord springs back, the hand withdraws
       void play(cord, drop(44), { duration: 700 });
       void play(hand, [{ transform: "translate(0, 44px)", opacity: 1 }, { transform: "translate(240px, 10px)", opacity: 0 }], {
@@ -136,7 +133,9 @@ export function Preloader({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="preloader" ref={rootRef} aria-hidden="true">
-      <div className="pl-beam" ref={beamRef} />
+      <div className="pl-beam" ref={beamRef}>
+        <span className="pl-floor" />
+      </div>
       {/* the lamp on its cord, from above the ceiling */}
       <div className="pl-rig" ref={rigRef}>
         <span className="pl-rig-cord" />

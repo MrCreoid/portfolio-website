@@ -1,9 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import { useGrabbableLetters } from "@/hooks/use-toys";
 import { PullCord } from "@/components/fx/pull-cord";
 import { ParticlePortrait } from "@/components/fx/particle-portrait";
+import { EMAIL, LINKS } from "@/lib/data";
+import { useNavClick, Roll } from "@/components/layout/header";
+import { GithubIcon } from "@/components/sections/projects";
+import { LinkedInIcon, MailIcon } from "@/components/sections/contact";
 
 /**
  * One <span> per character so each letter can be grabbed and flung; the
@@ -33,31 +37,34 @@ function SplitText({ text, from = 0 }: { text: string; from?: number }) {
 }
 
 
+/** The time where I am, to the minute: a small live thing in a still corner. */
+function LocalTime() {
+  const [now, setNow] = useState("");
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Kolkata",
+    });
+    const tick = () => setNow(fmt.format(new Date()));
+    tick();
+    const id = setInterval(tick, 15000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <p className="hero-corner hero-corner-l">
+      New Delhi <time>{now || "--:--"}</time> IST
+    </p>
+  );
+}
+
 export function Hero() {
   const [lit, setLit] = useState(true);
   // the flicker plays only when the cord switches the lamp back on, not each
   // time Home is shown again (it repaints the whole stage every frame)
   const [pulled, setPulled] = useState(false);
   useGrabbableLetters();
-  const nameRef = useRef<HTMLSpanElement | null>(null);
-
-  /* GARG. starts directly under the S of PRATYUSH. Where the S falls depends
-     on the font, the size and the screen, so it is measured (layout offsets,
-     which ignore the letters' own animations) and handed to the stylesheet. */
-  useEffect(() => {
-    const line = nameRef.current;
-    if (!line) return;
-    const place = () => {
-      const first = line.querySelector<HTMLElement>(".name-row");
-      const s = first?.querySelectorAll<HTMLElement>(".h-letter")[6];
-      if (!first || !s) return;
-      line.style.setProperty("--s-x", `${s.offsetLeft - first.offsetLeft}px`);
-    };
-    place();
-    document.fonts?.ready.then(place);
-    addEventListener("resize", place);
-    return () => removeEventListener("resize", place);
-  }, []);
+  const nav = useNavClick();
 
   return (
     <>
@@ -68,6 +75,12 @@ export function Hero() {
       >
         {/* the stage: a lamp on the ceiling, its beam, the pool it leaves on
             the floor, and the name floating in it */}
+        {/* the room itself: a warm lift behind the figure, light diffusing
+            down from above, darker corners and film grain */}
+        <div className="hero-bg" aria-hidden="true" />
+        {/* the stage floor: a darker band the light lands on */}
+        <div className="stage-floor" aria-hidden="true" />
+        <div className="hero-grain" aria-hidden="true" />
         <div className="hero-light" aria-hidden="true" />
         <div className="hero-lamp" aria-hidden="true" />
         <div className="hero-lens" aria-hidden="true" />
@@ -86,7 +99,7 @@ export function Hero() {
 
         <div className="hero-name">
           <h1 className="hero-title">
-            <span className="line line-name" ref={nameRef}>
+            <span className="line line-name">
               <span className="name-row">
                 <SplitText text="Pratyush" />
               </span>{" "}
@@ -98,15 +111,43 @@ export function Hero() {
           </h1>
         </div>
 
-        {/* what I do, said once at reading size, and where I am */}
+        {/* the sides of the stage: what I do on the left, where I am on the
+            right, each at the height of the face, so the portrait stands
+            between two voices instead of in an empty room */}
         <p className="hero-info hero-info-l">
           I build web interfaces and the data tools behind them.
         </p>
-        <p className="hero-info hero-info-r">
-          Computer Science at the University of Delhi.
-          <br />
-          Open to internships.
-        </p>
+        <div className="hero-info hero-info-r">
+          <p>Computer Science at the University of Delhi.</p>
+          {/* open to internships, and it says so: hover rolls it over to an
+              invitation, a click opens the contact page */}
+          <button type="button" className="hero-avail" onClick={nav("contact")} aria-label="Open to internships: get in touch">
+            <span className="hero-avail-dot" aria-hidden="true" />
+            <Roll>Open to internships</Roll>
+            <span className="hero-avail-go" aria-hidden="true">
+              Let&apos;s talk →
+            </span>
+          </button>
+        </div>
+
+        {/* and the corners: the time where I am, and where to find me */}
+        <LocalTime />
+        {/* where to find me: three small brass-rimmed keys; each opens
+            sideways on hover to say where it goes */}
+        <nav className="hero-corner hero-corner-r hero-links" aria-label="Elsewhere">
+          <a className="hero-key" href={LINKS.github} target="_blank" rel="noreferrer" aria-label="GitHub">
+            <GithubIcon size={16} />
+            <span>GitHub</span>
+          </a>
+          <a className="hero-key" href={LINKS.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+            <LinkedInIcon />
+            <span>LinkedIn</span>
+          </a>
+          <a className="hero-key" href={`mailto:${EMAIL}`} aria-label="Email">
+            <MailIcon />
+            <span>Email</span>
+          </a>
+        </nav>
       </div>
     </>
   );

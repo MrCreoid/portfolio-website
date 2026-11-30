@@ -120,6 +120,16 @@ const VEL_SHADER = /* glsl */ `
     vec3 acc = -9.0 * off - 3.9 * vel + orbit + current;
     vel += acc * uDt + push * min(uDt * 18.0, 0.5);
 
+    // the bottom of the page is a floor: dust thrown down into it bounces
+    // back up (losing some energy) instead of leaving the page. Only dust
+    // whose home is above the floor, so the base of the bust is left alone
+    vec4 hc = uViewProj * vec4(home.xyz, 1.0);
+    float homeY = hc.y / hc.w;
+    if (ndc.y < -0.96 && homeY > -0.96 && vel.y < 0.0) {
+      vel.y = -vel.y * 0.6;
+      vel.xz *= 0.85;
+    }
+
     float v = length(vel);
     if (v > 4.5) vel *= 4.5 / v;
     gl_FragColor = vec4(vel, 1.0);
@@ -344,7 +354,9 @@ export function ParticlePortrait() {
     if (!host) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const small = innerWidth < 768;
-    const SIDE = small ? 520 : 900; // SIDE² particle slots: ~810k on desktop
+    // SIDE² particle slots: ~310k on desktop. Fewer, larger motes look the
+    // same and cost a fraction (the old 810k ran laptop fans flat out)
+    const SIDE = small ? 360 : 560;
     let alive = true;
     let cleanup = () => {};
 
@@ -354,7 +366,7 @@ export function ParticlePortrait() {
     } catch {
       return;
     }
-    const dpr = Math.min(devicePixelRatio, 2);
+    let dpr = Math.min(devicePixelRatio, 1.5);
     renderer.setPixelRatio(dpr);
     host.appendChild(renderer.domElement);
 
@@ -415,7 +427,7 @@ export function ParticlePortrait() {
       const uniforms = {
         tOff: { value: gpu.getCurrentRenderTarget(posVar).texture },
         tVel: { value: gpu.getCurrentRenderTarget(velVar).texture },
-        uSize: { value: small ? 18 : 12.5 },
+        uSize: { value: small ? 22 : 20 },
         uPixelRatio: { value: dpr },
         uTime: { value: 0 },
         uLight: { value: 1 },
@@ -476,10 +488,10 @@ export function ParticlePortrait() {
 
       let bw = 0;
       let bh = 0;
-      const fit = () => {
+      const fit = (force = false) => {
         const w = host.clientWidth;
         const h = host.clientHeight;
-        if (!w || !h || (w === bw && h === bh)) return;
+        if (!w || !h || (!force && w === bw && h === bh)) return;
         bw = w;
         bh = h;
         renderer.setSize(w, h, false);
@@ -522,10 +534,25 @@ export function ParticlePortrait() {
       const leave = () => {
         inside = false;
       };
+      // a finger lifted is a pointer gone: no hollow left where it rested
+      const lift = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") leave();
+      };
       addEventListener("pointermove", move);
+      addEventListener("pointerdown", move);
+      addEventListener("pointerup", lift);
+      addEventListener("pointercancel", leave);
       document.addEventListener("pointerleave", leave);
 
       const hero = host.closest(".hero");
+      // pacing: at most 60fps while the dust is moving, 30 once it has
+      // settled (the resting drift is slow enough not to show the difference)
+      let lastDraw = 0;
+      let lastActive = -1e9;
+      let trailLive = true;
+      // if frames still come slow after the first seconds, drop resolution
+      let slowFrames = 0;
+      let sampled = 0;
       const main = document.getElementById("main");
       const clock = new THREE.Clock();
       let raf = 0;
@@ -546,6 +573,20 @@ export function ParticlePortrait() {
           clock.getDelta();
           return;
         }
+        const now = performance.now();
+        const idle = now - lastActive > 2500;
+        if (now - lastDraw < (idle ? 32 : 15)) return;
+        if (lastDraw && sampled < 120) {
+          sampled++;
+          if (now - lastDraw > (idle ? 48 : 28)) slowFrames++;
+          if (sampled === 120 && slowFrames > 40 && dpr > 1) {
+            dpr = 1;
+            renderer.setPixelRatio(dpr);
+            uniforms.uPixelRatio.value = dpr;
+            fit(true);
+          }
+        }
+        lastDraw = now;
         fit();
         const dt = Math.min(clock.getDelta(), 1 / 30);
         uniforms.uTime.value += dt;
@@ -556,6 +597,8 @@ export function ParticlePortrait() {
           vel.copy(cur).sub(prev).divideScalar(Math.max(dt, 1e-3));
           // a pointer that jumped (a tab switch, a page change) is not a throw
           if (vel.length() > 40) vel.set(0, 0);
+          // the pointer over the portrait (or moving) wakes the full rate
+          if (vel.lengthSq() > 1e-4 || (Math.abs(cur.x) < 0.6 && Math.abs(cur.y) < 1)) lastActive = now;
           sim.uM0.value.copy(prev);
           sim.uM1.value.copy(cur);
         } else {
@@ -573,15 +616,27 @@ export function ParticlePortrait() {
         const lit = hero?.classList.contains("is-dark") ? 0.25 : 1;
         uniforms.uLight.value += (lit - uniforms.uLight.value) * (1 - Math.pow(0.01, dt));
 
-        // the trail: fade last frame's into B, add the moving dust, swap
-        fadeMat.uniforms.tPrev.value = trailA.texture;
-        renderer.setRenderTarget(trailB);
-        renderer.clear();
-        renderer.render(fadeScene, camera);
-        renderer.render(trailScene, camera);
-        renderer.setRenderTarget(null);
-        showMat.uniforms.tTrail.value = trailB.texture;
-        [trailA, trailB] = [trailB, trailA];
+        // the trail: fade last frame's into B, add the moving dust, swap.
+        // Once everything has settled there is nothing to trail: clear it
+        // once and skip the pass (and its second draw of every particle)
+        if (!idle) {
+          fadeMat.uniforms.tPrev.value = trailA.texture;
+          renderer.setRenderTarget(trailB);
+          renderer.clear();
+          renderer.render(fadeScene, camera);
+          renderer.render(trailScene, camera);
+          renderer.setRenderTarget(null);
+          showMat.uniforms.tTrail.value = trailB.texture;
+          [trailA, trailB] = [trailB, trailA];
+          trailLive = true;
+        } else if (trailLive) {
+          renderer.setRenderTarget(trailA);
+          renderer.clear();
+          renderer.setRenderTarget(trailB);
+          renderer.clear();
+          renderer.setRenderTarget(null);
+          trailLive = false;
+        }
 
         renderer.clear();
         renderer.render(scene, camera);
@@ -595,6 +650,9 @@ export function ParticlePortrait() {
       cleanup = () => {
         cancelAnimationFrame(raf);
         removeEventListener("pointermove", move);
+        removeEventListener("pointerdown", move);
+        removeEventListener("pointerup", lift);
+        removeEventListener("pointercancel", leave);
         document.removeEventListener("pointerleave", leave);
         geo.dispose();
         mat.dispose();

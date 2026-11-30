@@ -533,17 +533,12 @@ button:hover .arrow {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  /* a twelve-column grid on an 8rem module, printed at the faintest weight
-     that still reads: structure you sense rather than see */
-  --grid-line: rgb(var(--paper-rgb) / 0.03);
   /* One room, lit from above. The ceiling end is a warm burgundy where the
      lamp spills, falling to near-black at the floor; the corners drop away
      like a velvet vignette. One hue throughout, only its depth changes. */
   background:
     radial-gradient(90% 55% at 50% -5%, rgb(124 30 50 / 0.55), transparent 70%),
     radial-gradient(140% 100% at 50% 40%, transparent 55%, rgb(6 1 3 / 0.75) 100%),
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px) 0 0 / calc(100% / 12) 100%,
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) 0 0 / 100% 8rem,
     linear-gradient(180deg, #2a0a13 0%, #1a060c 45%, #0f0307 100%);
   transition: opacity 0.7s var(--ease-out);
 }
@@ -572,15 +567,8 @@ button:hover .arrow {
     animation: none;
   }
 }
-/* the frost: everything behind the page is seen through one pane of glass */
-.bg-shader::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  -webkit-backdrop-filter: blur(60px) saturate(1.3);
-  backdrop-filter: blur(60px) saturate(1.3);
-  background: rgb(var(--paper-rgb) / 0.015);
-}
+/* (no frosted pane over the pools: they are soft gradients already, and a
+   full-screen backdrop blur over moving layers is redrawn every frame) */
 /* Just enough to hold body copy legible on top of a live shader — no more.
    The gradient field has to stay visible; that is the whole point of it. */
 .bg-scrim {
@@ -920,21 +908,25 @@ html::-webkit-scrollbar {
   border-radius: 50%;
   background: radial-gradient(closest-side, #fff7e8, #e9cf9f 60%, #8a6a3c);
   opacity: 0.15;
-  transition: opacity 0.15s, box-shadow 0.15s;
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .preloader.is-lit .pre-lamp i {
   opacity: 1;
+  /* the stage lens's own glow */
+  background: radial-gradient(closest-side, #fff, #f1e4cf 60%, #a8917a);
   box-shadow:
-    0 0 1rem 0.35rem rgb(255 244 222 / 0.7),
-    0 0 4rem 1.4rem rgb(var(--paper-rgb) / 0.25);
+    0 0 0.8rem 0.25rem rgb(255 255 255 / 0.55),
+    0 0 3rem 1rem rgb(var(--paper-rgb) / 0.22);
 }
 /* the beam, the same cone as the stage's, waiting to be switched on */
 .pl-beam {
   position: absolute;
   inset: 0 0 auto;
-  height: 84svh;
+  height: 100svh;
   opacity: 0;
-  filter: blur(9px);
+  filter: blur(22px);
   pointer-events: none;
 }
 .pl-beam::before {
@@ -947,11 +939,30 @@ html::-webkit-scrollbar {
     min(86%, calc(50% + 34rem)) 100%,
     max(14%, calc(50% - 34rem)) 100%
   );
-  background: linear-gradient(
-    to bottom,
-    rgb(var(--paper-rgb) / 0.2) 0%,
-    rgb(var(--paper-rgb) / 0.09) 30%,
-    rgb(var(--paper-rgb) / 0.04) 100%
+  /* drawn exactly like .hero-light, so the hand-off to the page is invisible */
+  background:
+    radial-gradient(40% 70% at 50% 0%, rgb(255 255 255 / 0.12), transparent 75%),
+    linear-gradient(
+      to bottom,
+      rgb(var(--paper-rgb) / 0.2) 0%,
+      rgb(var(--paper-rgb) / 0.09) 30%,
+      rgb(var(--paper-rgb) / 0.05) 70%,
+      rgb(var(--paper-rgb) / 0.03) 100%
+    );
+}
+/* and the pool it leaves on the floor, as on the stage */
+.pl-floor {
+  position: absolute;
+  left: 50%;
+  top: 91svh;
+  width: min(72%, 68rem);
+  height: 11svh;
+  translate: -50% 0;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--paper-rgb) / 0.13),
+    rgb(var(--paper-rgb) / 0.07) 65%,
+    transparent
   );
 }
 /* the pull cord, landing where the page's own cord hangs (--bx, --by) */
@@ -1188,9 +1199,15 @@ html::-webkit-scrollbar {
   display: none;
 }
 @media (max-width: 33em) {
+  /* all five fit on a phone without scrolling the dock */
+  .nav {
+    gap: 0;
+    padding: 4px;
+  }
   .nav-link {
-    padding-inline: 0.85rem;
-    letter-spacing: 0.06em;
+    padding-inline: 0.5rem;
+    font-size: 0.78rem;
+    letter-spacing: 0;
   }
 }
 
@@ -1268,7 +1285,7 @@ html::-webkit-scrollbar {
   grid-template-rows: auto 1fr auto;
   grid-template-areas:
     ". ."
-    ". ."
+    "ml mr"
     "bl br";
   /* the bottom keeps clear of the dock */
   padding-block: clamp(4.5rem, 11vh, 6.5rem) clamp(5.5rem, 13vh, 7rem);
@@ -1374,9 +1391,9 @@ html::-webkit-scrollbar {
   position: absolute;
   inset: 0 0 auto;
   z-index: 0;
-  height: 84svh;
+  height: 100svh;
   pointer-events: none;
-  filter: blur(9px);
+  filter: blur(22px);
   opacity: calc((1 - var(--p, 0)) * var(--on));
 }
 .hero-light::before {
@@ -1399,11 +1416,61 @@ html::-webkit-scrollbar {
       rgb(var(--paper-rgb) / 0.03) 100%
     );
 }
+/* ---------- the room ----------
+   The landing's own background, in quiet layers under everything:
+   · a warm radial lift behind the portrait, so the figure has depth to
+     stand in
+   · light diffusing down from the ceiling, wider and softer than the beam
+   · darker corners, a natural vignette
+   · film grain over the lot, barely there, shifting a few times a second */
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(30% 42% at 50% 56%, rgb(150 48 70 / calc(0.1 + 0.2 * var(--on))), transparent 72%),
+    radial-gradient(55% 65% at 50% -8%, rgb(255 236 214 / calc(0.08 * var(--on))), transparent 70%),
+    radial-gradient(125% 95% at 50% 45%, transparent 48%, rgb(6 1 3 / 0.6) 100%);
+}
+.stage-floor {
+  /* the floor of the stage: the room darkens from the front edge down, no
+     drawn edge, so the figure and the light stand on something */
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 0;
+  height: 26svh;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(10 2 5 / 0.45) 35%, rgb(10 2 5 / 0.7));
+}
+.hero-grain {
+  position: absolute;
+  inset: -8rem;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  opacity: 0.12;
+  animation: grain 0.9s steps(1) infinite;
+}
+@keyframes grain {
+  0% { translate: 0 0; }
+  20% { translate: -3rem 2rem; }
+  40% { translate: 2rem -4rem; }
+  60% { translate: -4rem -1rem; }
+  80% { translate: 3rem 3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-grain {
+    animation: none;
+  }
+}
+
 /* where the cone meets the floor: its footprint, and the name's shadow in it */
 .hero-floor {
   position: absolute;
   left: 50%;
-  top: 78svh;
+  top: 91svh;
   z-index: 0;
   width: min(72%, 68rem);
   height: 11svh;
@@ -1535,7 +1602,9 @@ html::-webkit-scrollbar {
   /* the name set across the room in two parts: PRATYUSH high on the left,
      GARG. low on the right, the portrait standing between them */
   place-content: start stretch;
-  padding: clamp(64px, 8.5svh, 96px) clamp(20px, 3.5vw, 56px) 0;
+  /* on the page's own margins, so the name, the copy and the links all
+     share one left edge and one right edge */
+  padding: clamp(64px, 8.5svh, 96px) var(--edge) 0;
   /* the figure stands in front of the name: the letters fade out softly
      where the head and shoulders are */
   -webkit-mask-image: radial-gradient(ellipse 15% 44% at 50% 60%, rgb(0 0 0 / 0.38) 55%, #000 92%);
@@ -1552,9 +1621,7 @@ html::-webkit-scrollbar {
   text-align: left;
   text-transform: uppercase;
   animation: name-float 8s var(--ease-smooth) infinite;
-  /* a touch soft, so the sharp portrait stays the subject */
-  filter: blur(1.5px);
-  opacity: 0.9;
+  opacity: 0.95;
 }
 .hero-title .line {
   display: block;
@@ -1576,7 +1643,7 @@ html::-webkit-scrollbar {
    drop to near-black. */
 .hero-title .line-name {
   display: grid;
-  font-size: 10.2cqi;
+  font-size: 9.6cqi;
   color: #cbb9a2;
 }
 .hero-title .name-row {
@@ -1586,10 +1653,10 @@ html::-webkit-scrollbar {
 .hero-title .name-row:first-child {
   justify-self: start;
 }
-/* GARG. on the next line, starting directly under the S of PRATYUSH */
+/* GARG. on the next line, flush to the right margin: it ends where the copy
+   and the links below it end, and stands clear of the head */
 .hero-title .name-row:last-child {
-  justify-self: start;
-  margin-left: var(--s-x, 50%);
+  justify-self: end;
 }
 .hero.is-dark .hero-title .line-name {
   color: #3a141e;
@@ -1654,43 +1721,241 @@ html::-webkit-scrollbar {
 }
 
 /* ---------- the information ----------
-   Two short lines at reading size along the foot of the stage, left and
-   right of the dock. No labels above them. */
+   The two sides of the stage carry a voice each, level with the face: what I
+   do on the left, larger; where I am on the right. The bottom corners hold
+   two quiet lines (the time in Delhi, the links), the way a programme prints
+   its small facts at the foot of the page. No labels above any of it. */
 .hero-info {
   position: relative;
-  z-index: 1;
-  align-self: end;
-  max-width: 36ch;
+  z-index: 12;
+  align-self: center;
   margin: 0;
-  font-size: clamp(1rem, 1.25vw, 1.125rem);
-  line-height: 1.5;
+  margin-top: 14svh;
+  line-height: 1.35;
   color: var(--paper-2);
   text-wrap: pretty;
 }
+.hero-info p {
+  margin: 0;
+}
 .hero-info-l {
-  grid-area: bl;
+  grid-area: ml;
+  max-width: 17ch;
+  font-size: clamp(1.2rem, 1.75vw, 1.6rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
   color: var(--paper);
 }
 .hero-info-r {
+  grid-area: mr;
+  justify-self: end;
+  display: grid;
+  justify-items: end;
+  gap: 0.9rem;
+  max-width: 22ch;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  text-align: right;
+}
+.hero-avail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--paper);
+}
+.hero-avail-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--brass);
+  box-shadow: 0 0 0.6rem rgb(var(--brass-rgb) / 0.7);
+}
+.hero-corner {
+  position: relative;
+  z-index: 12;
+  align-self: end;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--paper-3);
+}
+.hero-corner time {
+  color: var(--paper-2);
+  font-variant-numeric: tabular-nums;
+}
+.hero-corner-l {
+  grid-area: bl;
+}
+.hero-corner-r {
   grid-area: br;
   justify-self: end;
-  text-align: right;
+  display: flex;
+  gap: 1.5rem;
+}
+/* the links: three small round keys with a brass rim; on hover a key
+   opens sideways to show where it goes, the rim warms and the icon turns
+   brass. The row is right-aligned, so keys open leftward into the room. */
+.hero-links {
+  gap: 0.6rem;
+  align-items: center;
+}
+.hero-key {
+  display: inline-flex;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 0.72rem;
+  border-radius: 999px;
+  color: var(--paper-2);
+  text-decoration: none;
+  background: rgb(var(--paper-rgb) / 0.035);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--paper-rgb) / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  transition:
+    color 0.25s var(--ease-out),
+    background-color 0.25s var(--ease-out),
+    box-shadow 0.25s var(--ease-out),
+    translate 0.25s var(--ease-out);
+}
+.hero-key svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  transition: rotate 0.35s var(--ease-out);
+}
+.hero-key span {
+  display: inline-block;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  opacity: 0;
+  transition:
+    max-width 0.4s var(--ease-out),
+    margin 0.4s var(--ease-out),
+    opacity 0.25s var(--ease-out);
+}
+.hero-key:hover,
+.hero-key:focus-visible {
+  color: var(--brass-2, #e6c98a);
+  background: rgb(var(--brass-rgb) / 0.1);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--brass-rgb) / 0.6),
+    0 0.5rem 1.4rem rgb(var(--brass-rgb) / 0.12);
+  translate: 0 -2px;
+}
+.hero-key:hover svg,
+.hero-key:focus-visible svg {
+  rotate: -8deg;
+}
+.hero-key:hover span,
+.hero-key:focus-visible span {
+  max-width: 6rem;
+  margin-left: 0.5rem;
+  opacity: 1;
+}
+
+/* open to internships: a quiet line that rolls over to an invitation on
+   hover and opens the contact page */
+button.hero-avail {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.hero-avail .roll {
+  display: inline-grid;
+  overflow: hidden;
+  height: 1.35em;
+}
+.hero-avail .roll > span {
+  grid-area: 1 / 1;
+  transition: translate 0.4s var(--ease-out), opacity 0.3s var(--ease-out);
+}
+.hero-avail .roll > span + span {
+  display: none;
+}
+.hero-avail-go {
+  position: absolute;
+  right: 0;
+  color: var(--brass-2, #e6c98a);
+  translate: 0 100%;
+  opacity: 0;
+  transition: translate 0.4s var(--ease-out), opacity 0.3s var(--ease-out);
+}
+.hero-avail::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -0.3rem;
+  width: 100%;
+  height: 1px;
+  background: rgb(var(--brass-rgb) / 0.7);
+  scale: 0 1;
+  transform-origin: 100% 50%;
+  transition: scale 0.45s var(--ease-out);
+}
+.hero-avail:hover .roll > span,
+.hero-avail:focus-visible .roll > span {
+  translate: 0 -100%;
+  opacity: 0;
+}
+.hero-avail:hover .hero-avail-go,
+.hero-avail:focus-visible .hero-avail-go {
+  translate: 0 0;
+  opacity: 1;
+}
+.hero-avail:hover::after,
+.hero-avail:focus-visible::after {
+  scale: 1 1;
+}
+.hero-avail:hover .hero-avail-dot {
+  box-shadow: 0 0 0.9rem rgb(var(--brass-rgb) / 0.95);
 }
 
 
 @media (max-width: 46em) {
   .hero {
     grid-template-areas:
-      "tl tr"
       ". ."
-      "bl bl"
-      "br br";
-    grid-template-rows: auto 1fr auto auto;
-    row-gap: 1.25rem;
+      ". ."
+      "ml ml"
+      "mr mr"
+      "lk lk";
+    grid-template-rows: auto 1fr auto auto auto;
+    row-gap: 0.9rem;
   }
   .hero-info-r {
     justify-self: start;
+    justify-items: start;
     text-align: left;
+  }
+  .hero-info {
+    margin-top: 0;
+    align-self: end;
+  }
+  /* on a phone the portrait stands in the upper middle and the copy and
+     links sit below it, so nothing is read through the dust */
+  .hero-sculpture {
+    top: 12svh;
+    bottom: 40svh;
+  }
+  .hero-info-l {
+    max-width: none;
+    font-size: 1.15rem;
+  }
+  .hero-info-r {
+    max-width: none;
+    font-size: 0.95rem;
+    gap: 0.6rem;
+  }
+  .hero-corner-l {
+    display: none;
+  }
+  .hero-corner-r {
+    grid-area: lk;
+    justify-self: start;
+    margin-top: 0.25rem;
   }
   /* the cord hangs in the margin, clear of the specs */
   .pull-cord {
@@ -2207,7 +2472,9 @@ html::-webkit-scrollbar {
   font-family: var(--font-display);
   font-weight: 900;
   font-variation-settings: "wdth" 125;
-  font-size: clamp(7rem, 24vw, 26rem);
+  /* edge to edge: GhostTitle measures the word's width per em (--fit) and
+     the word is sized to span 98% of the window */
+  font-size: calc(98vw / var(--fit, 5));
   line-height: 0.8;
   letter-spacing: -0.03em;
   text-transform: uppercase;
@@ -3136,6 +3403,10 @@ html::-webkit-scrollbar {
   .ab-note-mug {
     justify-self: start;
     text-align: left;
+  }
+  /* the notes run the full width of a phone */
+  .ab-note {
+    max-width: none;
   }
 }
 
@@ -5440,22 +5711,6 @@ body.is-idle .readout-view::after {
     opacity: 0;
   }
 }
-/* the name lifts through itself, one letter after the next, every eight
-   seconds — a wave along the line rather than fifteen separate twitches */
-body.is-idle .hero-title .h-letter > i {
-  animation: idle-wave 8s var(--ease-out) infinite;
-  animation-delay: calc(var(--wi, 0) * 55ms);
-}
-@keyframes idle-wave {
-  0%,
-  82%,
-  100% {
-    translate: 0 0;
-  }
-  88% {
-    translate: 0 -0.16em;
-  }
-}
 
 /* ---------- cozy mode's lamp ---------- */
 /* A warm pool that follows the pointer. It is always in the DOM and always
@@ -6278,7 +6533,84 @@ body:has(.pal[open]) .cursor-ring {
   100% { translate: var(--nx) var(--ny); rotate: var(--nr); scale: 1.15; opacity: 0; }
 }
 
+/* the room around the desk: the lamp breathes, dust drifts up through its
+   light, the plant sways, clouds cross the moon, stars twinkle, and every so
+   often one falls */
+.df-lamp-glow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: df-glow 6s var(--ease-smooth) infinite alternate;
+}
+@keyframes df-glow {
+  from { opacity: 0.7; scale: 0.96; }
+  to { opacity: 1; scale: 1.04; }
+}
+.df-motes circle {
+  opacity: 0;
+  animation: df-mote 9s linear infinite;
+}
+.df-motes circle:nth-child(2) { animation-delay: -1.5s; animation-duration: 11s; }
+.df-motes circle:nth-child(3) { animation-delay: -3s; }
+.df-motes circle:nth-child(4) { animation-delay: -4.5s; animation-duration: 12s; }
+.df-motes circle:nth-child(5) { animation-delay: -6s; animation-duration: 10s; }
+.df-motes circle:nth-child(6) { animation-delay: -7.5s; }
+@keyframes df-mote {
+  0% { translate: 0 0; opacity: 0; }
+  20% { opacity: 0.7; }
+  50% { translate: 6px -40px; }
+  80% { opacity: 0.5; }
+  100% { translate: -4px -90px; opacity: 0; }
+}
+.df-plant {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: df-sway 5s var(--ease-smooth) infinite alternate;
+}
+@keyframes df-sway {
+  from { rotate: -3deg; }
+  to { rotate: 3deg; }
+}
+.df-clouds path {
+  animation: df-cloud 46s linear infinite;
+}
+.df-clouds path:nth-child(2) {
+  animation-duration: 64s;
+  animation-delay: -30s;
+}
+@keyframes df-cloud {
+  from { translate: 0 0; }
+  to { translate: 290px 0; }
+}
+.df-stars circle {
+  animation: df-twinkle 3.2s var(--ease-smooth) infinite alternate;
+}
+.df-stars circle:nth-child(2n) { animation-delay: -1.1s; animation-duration: 4.1s; }
+.df-stars circle:nth-child(3n) { animation-delay: -2.3s; animation-duration: 2.7s; }
+@keyframes df-twinkle {
+  from { opacity: 1; }
+  to { opacity: 0.25; }
+}
+.df-shoot {
+  stroke-dasharray: 14 60;
+  stroke-dashoffset: 14;
+  opacity: 0;
+  animation: df-shoot 11s var(--ease-out) infinite;
+  animation-delay: 4s;
+}
+@keyframes df-shoot {
+  0%, 90% { stroke-dashoffset: 14; opacity: 0; }
+  91% { opacity: 1; }
+  97% { stroke-dashoffset: -46; opacity: 0.8; }
+  100% { stroke-dashoffset: -46; opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .df-lamp-glow,
+  .df-motes circle,
+  .df-plant,
+  .df-clouds path,
+  .df-stars circle,
+  .df-shoot,
   .df-typing rect,
   .df-typing .df-caret,
   .df-steam path,

@@ -104,8 +104,7 @@ export function useGrabbableLetters() {
 
 /**
  * The name's glyphs. On entering the home view they rise out of the baseline
- * one after another; from then on, hovering any letter sends a ripple through
- * all of them, outward from the one under the pointer. The glyph is the inner
+ * one after another. The glyph is the inner
  * <i> — the outer span belongs to the grab physics, so the two never fight
  * over one transform.
  */
@@ -129,32 +128,7 @@ export function useHeroLetters(active: boolean) {
       delay: stagger(26, { start: 240 }),
     });
 
-    let last = 0;
-    const ripple = (from: number) => () => {
-      const now = performance.now();
-      if (now - last < 90) return;
-      // while the name is in transit the flight owns these glyphs' transform,
-      // and two libraries writing one property in the same frame is a letter
-      // flickering between where it is and where it was
-      if (title.classList.contains("is-flying")) return;
-      last = now;
-      animate(glyphs, {
-        translateY: [
-          { to: "-0.14em", duration: 170, ease: "outQuad" },
-          { to: "0em", duration: 820, ease: "outElastic(1, .55)" },
-        ],
-        delay: stagger(28, { from }),
-      });
-    };
-    const letters = glyphs.map((g, i) => {
-      const el = g.parentElement ?? g;
-      const fn = ripple(i);
-      el.addEventListener("mouseenter", fn);
-      return () => el.removeEventListener("mouseenter", fn);
-    });
-
     return () => {
-      letters.forEach((off) => off());
       utils.remove(glyphs);
       /* `remove` stops the animation where it stands and leaves that frame
          inline. Stopped on its first one — leaving the view while the name is
