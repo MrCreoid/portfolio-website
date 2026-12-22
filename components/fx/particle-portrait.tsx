@@ -206,6 +206,7 @@ const VERT = /* glsl */ `
 
 const FRAG = /* glsl */ `
   uniform float uLight;
+  uniform float uGain;
   varying float vMouth;
   varying float vLum;
   varying float vFade;
@@ -220,7 +221,7 @@ const FRAG = /* glsl */ `
     // the returning dust burns warmer and brighter until it is home
     col = mix(col, vec3(1.0, 0.95, 0.85), vGlow * 0.45);
     float alpha = a * (0.1 + vLum * 0.32) * vFade + a * vGlow * 0.12;
-    gl_FragColor = vec4(col, alpha * uLight * vMouth);
+    gl_FragColor = vec4(col, alpha * uLight * uGain * vMouth);
   }
 `;
 
@@ -434,12 +435,15 @@ export function ParticlePortrait({ open }: { open: boolean }) {
       camera.updateMatrixWorld();
       const viewProj = new THREE.Matrix4();
       const halfExt = new THREE.Vector2(1, 1);
+      const baseSize = small ? 22 : modest ? 30 : 20;
       let aspect = 1;
+      let frameH = 1;
       // the portrait is framed in the top `--frame` of the canvas (all of it
       // on a desktop; on a phone the canvas runs on below, for thrown dust)
       const aim = (w: number, h: number) => {
         const frame = parseFloat(getComputedStyle(host).getPropertyValue("--frame")) || 1;
         const vh = h * frame;
+        frameH = vh;
         camera.aspect = w / vh;
         if (frame !== 1) camera.setViewOffset(w, vh, 0, 0, w, h);
         else camera.clearViewOffset();
@@ -535,8 +539,9 @@ export function ParticlePortrait({ open }: { open: boolean }) {
       const uniforms = {
         tOff: { value: gpu.getCurrentRenderTarget(posVar).texture },
         tVel: { value: gpu.getCurrentRenderTarget(velVar).texture },
-        uSize: { value: small ? 22 : modest ? 30 : 20 },
+        uSize: { value: baseSize },
         uPixelRatio: { value: dpr },
+        uGain: { value: 1 },
         uTime: { value: 0 },
         uLight: { value: 1 },
         uCull: { value: 0 },
@@ -611,6 +616,14 @@ export function ParticlePortrait({ open }: { open: boolean }) {
         trailB.setSize(Math.ceil((w * dpr) / 2), Math.ceil((h * dpr) / 2));
         aim(w, h);
         sim.uAspect.value = aspect;
+        // The portrait scales with the window's height and its motes add up as
+        // light, so at a fixed size they pile up and burn out on a short
+        // window. Scale them with it; below about a pixel and a half they
+        // cannot shrink cleanly, so what is left is taken out of the light
+        const k = frameH / (small ? 380 : 900);
+        const size = Math.min(Math.max(k, 0.7), 1.35);
+        uniforms.uSize.value = baseSize * size;
+        uniforms.uGain.value = Math.min(1, (k / size) ** 2);
       };
       fit();
       // compile every shader in parallel and upload the big texture ahead of
