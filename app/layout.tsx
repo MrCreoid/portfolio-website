@@ -1,45 +1,28 @@
 import type { Metadata, Viewport } from "next";
 import { SITE_TITLE } from "@/lib/data";
-import { Archivo, IBM_Plex_Mono, Unbounded } from "next/font/google";
+import { Hind, League_Gothic, Rozha_One } from "next/font/google";
 import "./globals.css";
 import { MarkDefs } from "@/components/fx/marks";
 
-/* The type system is two voices: a heavy grotesque for display and body, and
-   a mono for every label, number and piece of metadata. Nothing else. The
-   editorial register is a step in size, measure and colour inside the
-   grotesque — not a third family. A serif here would read as decoration in a
-   system whose whole argument is technical documentation. */
-
-/* Variable, and with the width axis included: the section titles open from a
-   condensed 62 to 100 as they rise, and stretch past it under the pointer.
-   No `weight` here on purpose — asking for static weights loads the static
-   family, and `axes` is only available on the variable one. Italic comes
-   along because the editorial voice leans on <em> and a synthesised oblique
-   on a condensed grotesque shears the counters. */
-const archivo = Archivo({
-  variable: "--font-archivo",
+/* Three faces, from the foot and the head of a film poster. Rozha One, a fat
+   display serif from the Indian Type Foundry, sets the name and every title.
+   Hind, from the same foundry, sets everything you read. League Gothic sets
+   the billing block and nothing else. */
+const rozha = Rozha_One({
+  variable: "--font-rozha",
   subsets: ["latin"],
-  axes: ["wdth"],
-  style: ["normal", "italic"],
+  weight: "400",
   display: "swap",
 });
-
-
-/* The name's face: Unbounded at its heaviest, very wide, set once across
-   the stage. Only the name and its echoes (the corner mark, the 404) use it. */
-const unbounded = Unbounded({
-  variable: "--font-unbounded",
+const hind = Hind({
+  variable: "--font-hind",
   subsets: ["latin"],
-  weight: ["800", "900"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
-
-/* IBM Plex Mono carries every label, coordinate, folio and annotation — the
-   technical-documentation register the whole system is pinned to. */
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
+const leagueGothic = League_Gothic({
+  variable: "--font-league",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -99,7 +82,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${plexMono.variable} ${unbounded.variable}`}
+      className={`${rozha.variable} ${hind.variable} ${leagueGothic.variable}`}
     >
       <body>
         {/* the line-drawn marks, defined once for the whole document */}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ACHIEVEMENTS, type Achievement } from "@/lib/data";
 import { usePortfolio } from "@/components/portfolio-provider";
 import { FallbackImage } from "@/components/ui/fallback-image";
-import { SectionHead } from "@/components/layout/section-head";
+import { useNavClick } from "@/components/layout/header";
 import { GhostTitle } from "@/components/layout/ghost-title";
 
 function AchievementRow({ item }: { item: Achievement }) {
@@ -62,45 +62,38 @@ function AchievementRow({ item }: { item: Achievement }) {
           View the scan
         </button>
       ) : (
-        <span className="ach-view is-none">no scan filed</span>
+        <span className="ach-view is-none">No scan</span>
       )}
     </article>
   );
 }
 
 export function Achievements() {
+  const nav = useNavClick();
   return (
     <div className="container section-top">
       <GhostTitle>Achievements</GhostTitle>
-      <SectionHead
-        title="Achievements"
-        variant="margin"
-        meta="The shelf. Empty is honest."
-      />
-
       {ACHIEVEMENTS.length === 0 ? (
-        /* An archive with nothing filed yet still shows its rules — the shelf
-           reads as empty on purpose rather than as a section left unfinished. */
-        <>
-          <div className="ach-empty" data-reveal>
-            <span className="ach-empty-no">00</span>
-            <div className="ach-empty-body">
-              <span className="ach-empty-kind">No entries filed</span>
-              <p>
-                Nothing filed yet. Certificates and placements go here as they
-                happen, and the first few are on their way.
-              </p>
-              <p className="ach-empty-note">
-                Currently applying to anything that looks interesting.
-              </p>
-            </div>
-            <span className="ach-empty-year">2026</span>
-          </div>
-          {/* the rest of the shelf, still empty */}
-          <div className="ach-slots" aria-hidden="true" />
-        </>
+        /* nobody on stage yet: the lamp from the home page, lighting an empty
+           floor, and the title standing in it */
+        <div className="empty-stage">
+          <div className="hero-light" aria-hidden="true" />
+          <div className="hero-lamp" aria-hidden="true" />
+          <div className="hero-lens" aria-hidden="true" />
+          <h2 className="page-title">Achievements</h2>
+          <p>
+            The stage is empty for now. Certificates and placements go here as
+            they happen.
+          </p>
+          <button type="button" className="link" onClick={nav("contact")}>
+            Offer me the first one
+          </button>
+        </div>
       ) : (
         <>
+          <header className="page-head">
+            <h2 className="page-title">Achievements</h2>
+          </header>
           <p className="sec-note" data-reveal>
             A short list for now, and it grows as the work does.
           </p>

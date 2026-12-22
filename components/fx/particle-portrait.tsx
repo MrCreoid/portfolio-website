@@ -28,11 +28,26 @@ import { asset } from "@/lib/utils";
  * and renders a still frame under reduced motion.
  */
 
-const CUTOUT = "/assets/portrait.png";
+const CUTOUT = "/assets/portrait.webp";
 const PHOTO = "/assets/photo.jpeg";
 const PHOTO_CROP = { x: 160, y: 22, w: 440, h: 470 };
 
 /* ------------------------------------------------------------------ physics */
+
+/* The lamp: until it comes on, every particle's resting place is somewhere
+   inside the can, just above its lens. `uSummon` (0 to 1) lets them out a few at
+   a time, each at its own moment, so the dust falls out as a stream. */
+const LAMP_GLSL = /* glsl */ `
+  uniform vec3 uLamp;
+  uniform float uLampW;
+  uniform float uSummon;
+  float summonOf(float r) {
+    return smoothstep(r * 0.55, r * 0.55 + 0.45, uSummon);
+  }
+  vec3 parkOf(vec3 home, float r) {
+    return uLamp + vec3((fract(r * 13.7) - 0.5) * uLampW, uLampW * (0.15 + fract(r * 7.31) * 0.5), 0.0) - home;
+  }
+`;
 
 // offset += velocity · dt
 const POS_SHADER = /* glsl */ `
@@ -56,6 +71,7 @@ const VEL_SHADER = /* glsl */ `
   uniform vec2 uMVel;
   uniform vec2 uHalf;
   uniform float uAspect;
+  ${LAMP_GLSL}
 
   void main() {
     vec2 uv = gl_FragCoord.xy / resolution.xy;
@@ -102,12 +118,17 @@ const VEL_SHADER = /* glsl */ `
       (r - 0.35) * (0.1 + speed * 0.1)
     ) * fall * (0.55 + r * 0.9);
 
+    // where it is meant to be: home, or in the lamp
+    float s = summonOf(r);
+    vec3 e = off - parkOf(home.xyz, r) * (1.0 - s);
+    push *= s;
+
     // the way home is a curve: a sideways pull that makes each particle
     // orbit in as the spring draws it back (half turn one way, half the
     // other), and a slow current that bends the path while it is out
-    float away = length(off);
+    float away = length(e);
     float spin = r > 0.5 ? 1.0 : -1.0;
-    vec3 orbit = vec3(-off.y, off.x, 0.0) * spin * 3.2;
+    vec3 orbit = vec3(-e.y, e.x, 0.0) * spin * 3.2;
     vec3 p = home.xyz + off;
     vec3 current = vec3(
       sin(p.y * 2.3 + uTime * 0.8 + r * 6.2831),
@@ -117,7 +138,7 @@ const VEL_SHADER = /* glsl */ `
 
     // the spring home: stiffness 9, damping 3.9 (under critical, so there
     // is travel and a settle, but the dust is home within a few seconds)
-    vec3 acc = -9.0 * off - 3.9 * vel + orbit + current;
+    vec3 acc = -9.0 * e - 3.9 * vel + orbit + current;
     vel += acc * uDt + push * min(uDt * 18.0, 0.5);
 
     // the bottom of the page is a floor: dust thrown down into it bounces
@@ -125,7 +146,7 @@ const VEL_SHADER = /* glsl */ `
     // whose home is above the floor, so the base of the bust is left alone
     vec4 hc = uViewProj * vec4(home.xyz, 1.0);
     float homeY = hc.y / hc.w;
-    if (ndc.y < -0.96 && homeY > -0.96 && vel.y < 0.0) {
+    if (s > 0.99 && ndc.y < -0.96 && homeY > -0.96 && vel.y < 0.0) {
       vel.y = -vel.y * 0.6;
       vel.xz *= 0.85;
     }
@@ -152,9 +173,16 @@ const VERT = /* glsl */ `
   varying float vFade;
   varying float vGlow;
   varying float vSpeed;
+  varying float vMouth;
+  ${LAMP_GLSL}
 
   void main() {
     vec3 off = texture2D(tOff, aRef).xyz;
+    float sm = summonOf(aRand);
+    float away = length(off - parkOf(position, aRand) * (1.0 - sm));
+    // dust still in the lamp is not drawn at all, and dust leaving it only
+    // shows once it is clear of the lens
+    vMouth = sm > 0.0 ? smoothstep(0.02, 0.3, length((position + off).xy - uLamp.xy)) : 0.0;
     vec3 vel = texture2D(tVel, aRef).xyz;
     vec3 p = position + off;
     // a slow current through the dust, even at rest
@@ -167,9 +195,9 @@ const VERT = /* glsl */ `
     gl_PointSize = uSize * uPixelRatio * (0.7 + aRand * 0.6) / -mv.z;
     vLum = aLum;
     // dust that has been thrown fades a little in flight
-    vFade = 1.0 - min(length(off) * 0.3, 0.4);
+    vFade = 1.0 - min(away * 0.3, 0.4);
     // and glows while it is out of place and on its way home
-    vGlow = smoothstep(0.04, 0.5, length(off));
+    vGlow = smoothstep(0.04, 0.5, away);
     vSpeed = length(vel);
     // the trail pass only wants dust in motion: clip the rest
     if (uCull > 0.5 && vSpeed < 0.35) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -178,6 +206,7 @@ const VERT = /* glsl */ `
 
 const FRAG = /* glsl */ `
   uniform float uLight;
+  varying float vMouth;
   varying float vLum;
   varying float vFade;
   varying float vGlow;
@@ -191,7 +220,7 @@ const FRAG = /* glsl */ `
     // the returning dust burns warmer and brighter until it is home
     col = mix(col, vec3(1.0, 0.95, 0.85), vGlow * 0.45);
     float alpha = a * (0.1 + vLum * 0.32) * vFade + a * vGlow * 0.12;
-    gl_FragColor = vec4(col, alpha * uLight);
+    gl_FragColor = vec4(col, alpha * uLight * vMouth);
   }
 `;
 
@@ -201,11 +230,12 @@ const FRAG = /* glsl */ `
 const TRAIL_FRAG = /* glsl */ `
   uniform float uLight;
   varying float vSpeed;
+  varying float vMouth;
   void main() {
     float r = length(gl_PointCoord - 0.5);
     if (r > 0.5) discard;
     float a = smoothstep(0.5, 0.0, r) * smoothstep(0.35, 2.5, vSpeed);
-    gl_FragColor = vec4(vec3(1.0, 0.97, 0.92), a * 0.05 * uLight);
+    gl_FragColor = vec4(vec3(1.0, 0.97, 0.92), a * 0.05 * uLight * vMouth);
   }
 `;
 const FADE_VERT = /* glsl */ `
@@ -346,25 +376,48 @@ async function sample(count: number) {
 
 /* --------------------------------------------------------------- component */
 
-export function ParticlePortrait() {
+export function ParticlePortrait({ open }: { open: boolean }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const small = innerWidth < 768;
     // SIDE² particle slots: ~310k on desktop. Fewer, larger motes look the
     // same and cost a fraction (the old 810k ran laptop fans flat out)
-    const SIDE = small ? 360 : 560;
+    // a modest machine gets the phone's count, in slightly larger motes
+    const { hardwareConcurrency: cores = 8, deviceMemory: memory = 8 } =
+      navigator as Navigator & { deviceMemory?: number };
+    const modest = !small && (cores <= 4 || memory <= 4);
+    const SIDE = small || modest ? 360 : 560;
     let alive = true;
     let cleanup = () => {};
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: false,
+        powerPreference: "high-performance",
+      });
     } catch {
       return;
+    }
+    // No usable GPU: the browser would run all of this on the processor. Draw
+    // the portrait once, leave it standing, and quiet the page around it.
+    // (failIfMajorPerformanceCaveat is not enough: Chrome's own software
+    // renderer passes it.)
+    const ctx = renderer.getContext();
+    const info = ctx.getExtension("WEBGL_debug_renderer_info");
+    const gpu = String(ctx.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : ctx.RENDERER));
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu)) {
+      still = true;
+      document.documentElement.classList.add("is-lite");
     }
     let dpr = Math.min(devicePixelRatio, 1.5);
     renderer.setPixelRatio(dpr);
@@ -379,6 +432,46 @@ export function ParticlePortrait() {
       const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
       camera.position.set(0, 0, 9);
       camera.updateMatrixWorld();
+      const viewProj = new THREE.Matrix4();
+      const halfExt = new THREE.Vector2(1, 1);
+      let aspect = 1;
+      // the portrait is framed in the top `--frame` of the canvas (all of it
+      // on a desktop; on a phone the canvas runs on below, for thrown dust)
+      const aim = (w: number, h: number) => {
+        const frame = parseFloat(getComputedStyle(host).getPropertyValue("--frame")) || 1;
+        const vh = h * frame;
+        camera.aspect = w / vh;
+        if (frame !== 1) camera.setViewOffset(w, vh, 0, 0, w, h);
+        else camera.clearViewOffset();
+        camera.updateProjectionMatrix();
+        viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+        halfExt.set(half * camera.aspect, half / frame);
+        aspect = w / h;
+      };
+      aim(host.clientWidth || 1, host.clientHeight || 1);
+
+      // the lamp's lens, in world space on the portrait's plane
+      const lamp = new THREE.Vector3(0, -3, 0);
+      const lampW = { value: 1 };
+      const ray = new THREE.Vector3();
+      const toWorld = (cx: number, cy: number, out: THREE.Vector3) => {
+        const r = host.getBoundingClientRect();
+        ray
+          .set(((cx - r.left) / r.width) * 2 - 1, -(((cy - r.top) / r.height) * 2 - 1), 0.5)
+          .unproject(camera)
+          .sub(camera.position)
+          .normalize();
+        return out.copy(camera.position).addScaledVector(ray, -camera.position.z / ray.z);
+      };
+      const edge = new THREE.Vector3();
+      const placeLamp = () => {
+        const b = document.querySelector(".hero-lens")?.getBoundingClientRect();
+        if (!b || !b.width) return;
+        toWorld(b.left + b.width / 2, b.top + 1, lamp);
+        lampW.value = (lamp.x - toWorld(b.left, b.top, edge).x) * 1.4;
+      };
+      placeLamp();
 
       // where each particle lives in the simulation textures
       const aRef = new Float32Array(n * 2);
@@ -395,7 +488,19 @@ export function ParticlePortrait() {
       tHome.needsUpdate = true;
 
       const gpu = new GPUComputationRenderer(SIDE, SIDE, renderer);
-      const posVar = gpu.addVariable("texturePosition", POS_SHADER, gpu.createTexture());
+      // everything starts in the lamp (with reduced motion, at home: the
+      // portrait is then simply shown)
+      const start = gpu.createTexture();
+      if (!still) {
+        const d = start.image.data as Float32Array;
+        for (let i = 0; i < n; i++) {
+          const r = aRand[i];
+          d[i * 4] = lamp.x + ((r * 13.7) % 1 - 0.5) * lampW.value - home[i * 3];
+          d[i * 4 + 1] = lamp.y + lampW.value * (0.15 + ((r * 7.31) % 1) * 0.5) - home[i * 3 + 1];
+          d[i * 4 + 2] = -home[i * 3 + 2];
+        }
+      }
+      const posVar = gpu.addVariable("texturePosition", POS_SHADER, start);
       const velVar = gpu.addVariable("textureVelocity", VEL_SHADER, gpu.createTexture());
       gpu.setVariableDependencies(posVar, [posVar, velVar]);
       gpu.setVariableDependencies(velVar, [posVar, velVar]);
@@ -403,12 +508,15 @@ export function ParticlePortrait() {
         uDt: { value: 0 },
         uTime: { value: 0 },
         tHome: { value: tHome },
-        uViewProj: { value: new THREE.Matrix4() },
+        uViewProj: { value: viewProj },
         uM0: { value: new THREE.Vector2(9, 9) },
         uM1: { value: new THREE.Vector2(9, 9) },
         uMVel: { value: new THREE.Vector2(0, 0) },
-        uHalf: { value: new THREE.Vector2(1, 1) },
-        uAspect: { value: 1 },
+        uHalf: { value: halfExt },
+        uAspect: { value: aspect },
+        uLamp: { value: lamp },
+        uLampW: lampW,
+        uSummon: { value: still ? 1 : 0 },
       };
       Object.assign(velVar.material.uniforms, sim);
       posVar.material.uniforms.uDt = sim.uDt;
@@ -427,11 +535,14 @@ export function ParticlePortrait() {
       const uniforms = {
         tOff: { value: gpu.getCurrentRenderTarget(posVar).texture },
         tVel: { value: gpu.getCurrentRenderTarget(velVar).texture },
-        uSize: { value: small ? 22 : 20 },
+        uSize: { value: small ? 22 : modest ? 30 : 20 },
         uPixelRatio: { value: dpr },
         uTime: { value: 0 },
         uLight: { value: 1 },
         uCull: { value: 0 },
+        uLamp: sim.uLamp,
+        uLampW: sim.uLampW,
+        uSummon: sim.uSummon,
       };
       const mat = new THREE.ShaderMaterial({
         vertexShader: VERT,
@@ -498,12 +609,8 @@ export function ParticlePortrait() {
         // the trail at half resolution: it is a soft streak, not detail
         trailA.setSize(Math.ceil((w * dpr) / 2), Math.ceil((h * dpr) / 2));
         trailB.setSize(Math.ceil((w * dpr) / 2), Math.ceil((h * dpr) / 2));
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        sim.uViewProj.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-        const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
-        sim.uHalf.value.set(half * camera.aspect, half);
-        sim.uAspect.value = camera.aspect;
+        aim(w, h);
+        sim.uAspect.value = aspect;
       };
       fit();
       // compile every shader in parallel and upload the big texture ahead of
@@ -544,7 +651,6 @@ export function ParticlePortrait() {
       addEventListener("pointercancel", leave);
       document.addEventListener("pointerleave", leave);
 
-      const hero = host.closest(".hero");
       // pacing: at most 60fps while the dust is moving, 30 once it has
       // settled (the resting drift is slow enough not to show the difference)
       let lastDraw = 0;
@@ -553,9 +659,14 @@ export function ParticlePortrait() {
       // if frames still come slow after the first seconds, drop resolution
       let slowFrames = 0;
       let sampled = 0;
+      // and if they are slow even then, stop drawing whenever nothing moves
+      let frugal = false;
+      let settling = 240;
       const main = document.getElementById("main");
       const clock = new THREE.Clock();
       let raf = 0;
+      let summon = 0;
+      let openedAt = -1;
       const frame = () => {
         raf = requestAnimationFrame(frame);
         if (!document.querySelector("#view-home.is-active") || document.hidden) {
@@ -574,12 +685,25 @@ export function ParticlePortrait() {
           return;
         }
         const now = performance.now();
+        // before the lamp is on there is nothing to simulate or draw
+        if (!openRef.current) {
+          clock.getDelta();
+          return;
+        }
+        if (openedAt < 0) openedAt = now;
+        if (now - openedAt < 4000) lastActive = now;
         const idle = now - lastActive > 2500;
+        if (idle && frugal && settling === 0) {
+          clock.getDelta();
+          return;
+        }
         if (now - lastDraw < (idle ? 32 : 15)) return;
         if (lastDraw && sampled < 120) {
           sampled++;
           if (now - lastDraw > (idle ? 48 : 28)) slowFrames++;
+          if (sampled === 120 && slowFrames > 40 && dpr <= 1) frugal = true;
           if (sampled === 120 && slowFrames > 40 && dpr > 1) {
+            sampled = slowFrames = 0;
             dpr = 1;
             renderer.setPixelRatio(dpr);
             uniforms.uPixelRatio.value = dpr;
@@ -592,6 +716,10 @@ export function ParticlePortrait() {
         uniforms.uTime.value += dt;
         sim.uTime.value = uniforms.uTime.value;
         sim.uDt.value = dt;
+        // the dust falls once the lamp has caught
+        if (now - openedAt > 1150) summon = Math.min(1, summon + dt / 1.6);
+        sim.uSummon.value = summon;
+        placeLamp();
 
         if (inside) {
           vel.copy(cur).sub(prev).divideScalar(Math.max(dt, 1e-3));
@@ -609,12 +737,15 @@ export function ParticlePortrait() {
         sim.uMVel.value.copy(vel);
         prev.copy(cur);
 
-        gpu.compute();
-        uniforms.tOff.value = gpu.getCurrentRenderTarget(posVar).texture;
-        uniforms.tVel.value = gpu.getCurrentRenderTarget(velVar).texture;
-
-        const lit = hero?.classList.contains("is-dark") ? 0.25 : 1;
-        uniforms.uLight.value += (lit - uniforms.uLight.value) * (1 - Math.pow(0.01, dt));
+        // settled dust has nothing to work out; its drift is in the drawing.
+        // Counted in steps, not seconds: a slow machine needs longer to settle
+        if (!idle) settling = 240;
+        if (settling > 0) {
+          settling--;
+          gpu.compute();
+          uniforms.tOff.value = gpu.getCurrentRenderTarget(posVar).texture;
+          uniforms.tVel.value = gpu.getCurrentRenderTarget(velVar).texture;
+        }
 
         // the trail: fade last frame's into B, add the moving dust, swap.
         // Once everything has settled there is nothing to trail: clear it
@@ -642,10 +773,18 @@ export function ParticlePortrait() {
         renderer.render(scene, camera);
       };
       if (still) {
-        renderer.clear();
-        renderer.render(scene, camera);
+        host.classList.add("is-still");
+        const draw = () => {
+          fit();
+          renderer.clear();
+          renderer.render(scene, camera);
+        };
+        draw();
+        addEventListener("resize", draw);
+        cleanup = () => removeEventListener("resize", draw);
+        return;
       }
-      else raf = requestAnimationFrame(frame);
+      raf = requestAnimationFrame(frame);
 
       cleanup = () => {
         cancelAnimationFrame(raf);

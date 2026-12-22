@@ -18,7 +18,6 @@ import {
   Toast,
 } from "@/components/overlays/overlays";
 import {
-  useBentoLight,
   useNavIndicator,
   useViewEnter,
 } from "@/hooks/use-view-effects";
@@ -63,7 +62,6 @@ function Site() {
   useScrollChrome(ready);
   useViewScrollFx(view, ready);
   useHeroLetters(view === "home" && ready);
-  useBentoLight();
 
   /* `?print` opens the print dialog once the page has settled — the same
      sheet ⌘P gives you, for anyone who would rather link to it. */
@@ -94,7 +92,7 @@ function Site() {
               className={`view${view === name ? " is-active" : ""}`}
               id={`view-${name}`}
             >
-              <Section />
+              {name === "home" ? <Hero ready={ready} /> : <Section />}
             </section>
           );
         })}

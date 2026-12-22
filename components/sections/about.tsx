@@ -13,6 +13,14 @@ const PART: Record<string, string> = {
   "Night owl": "night",
 };
 
+const CREDITS = [
+  ["Based in", "New Delhi"],
+  ["Studying", "B.Tech Computer Science"],
+  ["Interned at", "Experion Labs"],
+  ["Led", "Byte Club"],
+  ["Open to", "Internships"],
+];
+
 export function About() {
   const nav = useNavClick();
   // the desk object (and its note) the pointer or keyboard is on
@@ -27,7 +35,7 @@ export function About() {
 
       <section className="ab-intro">
         <div>
-          <h2 className="ab-statement">I build web interfaces and the data tools behind them</h2>
+          <h2 className="page-title">I build things for the web, mostly late at night</h2>
           <p className="ab-lede">
             Second-year Computer Science student at the University of Delhi, working
             mostly in React, TypeScript and Python.
@@ -36,22 +44,25 @@ export function About() {
             <a className="btn btn-primary" href={LINKS.resume} target="_blank" rel="noopener">
               Résumé
             </a>
-            <button className="btn" onClick={nav("contact")}>
+            <button type="button" className="link" onClick={nav("contact")}>
               Get in touch
             </button>
           </div>
         </div>
-        {/* placeholder until the portrait is chosen */}
-        <figure className="ab-portrait" role="img" aria-label="Portrait of Pratyush Garg, coming soon">
-          <span className="ab-portrait-mark" aria-hidden="true">
-            PG
-          </span>
-        </figure>
+        {/* the opening credits. A portrait can take this side once one is chosen */}
+        <dl className="credits">
+          {CREDITS.map(([role, name]) => (
+            <div key={role}>
+              <dt>{role}</dt>
+              <dd>{name}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="ab-block">
         <h2 className="ab-title">What I do</h2>
-        <ul className="ab-do">
+        <ul className="rows">
           {WHAT_I_DO.map((item) => (
             <li key={item.title}>
               <h3>{item.title}</h3>
@@ -86,7 +97,7 @@ export function About() {
       </section>
 
       <section className="ab-block">
-        <h2 className="ab-title ab-title-line">Off the clock</h2>
+        <h2 className="ab-title">Off the clock</h2>
         {/* Point at a note or at the thing on the desk it is about: the two
             light up together and the rest of the desk falls back. */}
         <div

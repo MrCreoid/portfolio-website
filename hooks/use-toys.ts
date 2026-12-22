@@ -117,7 +117,7 @@ export function useHeroLetters(active: boolean) {
     if (prefersReducedMotion()) return;
 
     const glyphs = Array.from(
-      title.querySelectorAll<HTMLElement>(".h-letter > i, .hero-dot"),
+      title.querySelectorAll<HTMLElement>(".h-letter > i"),
     );
     animate(glyphs, {
       translateY: ["1.15em", "0em"],

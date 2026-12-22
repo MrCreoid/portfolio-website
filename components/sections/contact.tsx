@@ -7,7 +7,6 @@ import { code39 } from "@/lib/barcode";
 import { usePortfolio } from "@/components/portfolio-provider";
 import { GithubIcon } from "@/components/sections/projects";
 import { Roll } from "@/components/layout/header";
-import { Chars, SectionHead } from "@/components/layout/section-head";
 import { GhostTitle } from "@/components/layout/ghost-title";
 
 type Status = "idle" | "sending" | "sent" | "error";
@@ -94,7 +93,7 @@ export function Contact() {
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(EMAIL);
-      setCopyLabel("copied ✓");
+      setCopyLabel("copied");
       toast("Email copied to clipboard");
       setTimeout(() => setCopyLabel("copy"), 2000);
     } catch {
@@ -123,7 +122,7 @@ export function Contact() {
   const problem = useCallback(() => {
     for (const f of FIELDS) {
       const v = vals[f.name].trim();
-      if (!v) return { name: f.name, msg: `${f.label} — I do need this one.` };
+      if (!v) return { name: f.name, msg: `${f.label} is missing. I do need this one.` };
       if (f.name === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))
         return { name: f.name, msg: "That address doesn't look like one. Check it?" };
     }
@@ -195,19 +194,7 @@ export function Contact() {
   return (
     <div className="container section-top">
       <GhostTitle>Contact</GhostTitle>
-      <SectionHead title="Contact" variant="light" meta="Inbox: open" />
-
-      <h3 className="contact-big" data-reveal data-cursor="blend" aria-label="Let's build something together.">
-        <span className="line-1">
-          <Chars text="Let's build" />
-        </span>
-        <span className="line-2">
-          <Chars text="something " />
-          <span className="accent">
-            <Chars text="together." />
-          </span>
-        </span>
-      </h3>
+      <h2 className="page-title contact-title">Let&apos;s build something together</h2>
 
       <div className="contact-grid">
         <div className="contact-left">
@@ -217,61 +204,43 @@ export function Contact() {
           </p>
 
           <button
-            className="email-row magnetic"
+            className="email-row"
             onClick={copyEmail}
             data-reveal
-            data-cursor="copy"
           >
             <span className="email-text">{EMAIL}</span>
             <span className="email-copy">{copyLabel}</span>
           </button>
 
-          <div className="socials" data-reveal>
-            <a
-              className="social"
-              href={LINKS.github}
-              target="_blank"
-              rel="noopener"
-              aria-label="GitHub"
-              data-cursor
-            >
-              <GithubIcon size={20} />
+          <div className="hero-links" data-reveal>
+            <a className="hero-key" href={LINKS.github} target="_blank" rel="noopener" aria-label="GitHub">
+              <GithubIcon size={16} />
+              <span>GitHub</span>
             </a>
-            <a
-              className="social"
-              href={LINKS.linkedin}
-              target="_blank"
-              rel="noopener"
-              aria-label="LinkedIn"
-              data-cursor
-            >
+            <a className="hero-key" href={LINKS.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn">
               <LinkedInIcon />
+              <span>LinkedIn</span>
             </a>
-            <a
-              className="social"
-              href={`mailto:${EMAIL}`}
-              aria-label="Email"
-              data-cursor
-            >
+            <a className="hero-key" href={`mailto:${EMAIL}`} aria-label="Email">
               <MailIcon />
+              <span>Email</span>
             </a>
           </div>
 
-          <dl className="contact-meta" data-reveal>
+          <dl className="credits" data-reveal>
             <div>
               <dt>Based in</dt>
-              <dd data-scramble>Delhi, India — GMT+5:30</dd>
+              <dd>New Delhi, GMT+5:30</dd>
             </div>
             <div>
               <dt>Open to</dt>
-              <dd data-scramble>Internships and collaborations</dd>
+              <dd>Internships and collaborations</dd>
             </div>
             <div>
               <dt>Replies in</dt>
-              <dd data-scramble>A day. Two if the bug won.</dd>
+              <dd>A day, two if the bug won</dd>
             </div>
           </dl>
-
         </div>
 
         {status === "sent" && filed ? (
@@ -285,8 +254,8 @@ export function Contact() {
             <span className="rc-stamp" aria-hidden="true">
               Filed
             </span>
-            <p className="rc-kicker">{"// acknowledgement of receipt"}</p>
-            <h4>Message received.</h4>
+            <p className="rc-kicker">Your receipt</p>
+            <h4>Message received</h4>
             <dl className="rc-lines">
               <div>
                 <dt>from</dt>
@@ -402,13 +371,13 @@ export function Contact() {
 
             <div className="cf-actions">
               <button
-                className={`btn btn-primary magnetic${status === "sending" ? " is-sending" : ""}`}
+                className={`btn btn-primary${status === "sending" ? " is-sending" : ""}`}
                 type="submit"
                 disabled={status === "sending"}
               >
                 <Roll>
                   {status === "sending"
-                    ? "Filing…"
+                    ? "Sending"
                     : status === "error"
                       ? "Try again"
                       : "Send message"}
@@ -431,38 +400,24 @@ export function Contact() {
         )}
       </div>
 
-        {/* Under both columns, because both of them run out before the page
-            does and the band above the footer was the emptiest part of it.
-            What was missing here was the one thing the form never says: what
-            happens after you press the button. The receipt already talks like
-            a docket, so this does too — three states, in the order your
-            message goes through them. */}
-        <ol className="contact-steps" data-reveal>
+      {/* the one thing the form never says: what happens after you press send */}
+      <section className="end">
+        <h3 className="ab-title">After you press send</h3>
+        <ol className="rows">
           <li>
-            <span className="cs-no">01</span>
-            <b>Filed</b>
-            <span>
-              Into my inbox the moment you press send, and you get the
-              reference number back on a receipt — so you know it landed.
-            </span>
+            <h3>Filed</h3>
+            <p>It lands in my inbox, and you get a receipt with a reference number.</p>
           </li>
           <li>
-            <span className="cs-no">02</span>
-            <b>Read</b>
-            <span>
-              All of them, usually the same night. Short ones are welcome; so
-              are the ones with a stack trace pasted in.
-            </span>
+            <h3>Read</h3>
+            <p>Usually the same night. Short ones are welcome, and so are pasted stack traces.</p>
           </li>
           <li>
-            <span className="cs-no">03</span>
-            <b>Answered</b>
-            <span>
-              By me, in a real sentence. If the answer is no, you still get
-              one.
-            </span>
+            <h3>Answered</h3>
+            <p>By me, in a real sentence. If the answer is no, you still get one.</p>
           </li>
         </ol>
+      </section>
     </div>
   );
 }

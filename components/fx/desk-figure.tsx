@@ -35,12 +35,12 @@ export function DeskFigure() {
           <stop offset="1" stopColor="#ffe9c4" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="df-bezel" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3a1a22" />
-          <stop offset="1" stopColor="#1a0a0e" />
+          <stop offset="0" stopColor="#272422" />
+          <stop offset="1" stopColor="#11100e" />
         </linearGradient>
         <radialGradient id="df-screen" cx="0.5" cy="0.3" r="0.9">
-          <stop offset="0" stopColor="#2a1218" />
-          <stop offset="1" stopColor="#0d0507" />
+          <stop offset="0" stopColor="#1c1a18" />
+          <stop offset="1" stopColor="#090807" />
         </radialGradient>
         <linearGradient id="df-mug" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#b9a07c" />
@@ -98,7 +98,7 @@ export function DeskFigure() {
       {/* the wall: a film poster, and a window with the moon in it */}
       <g data-part="film">
         <rect x="26" y="40" width="128" height="178" rx="4" fill="url(#df-brass)" />
-        <rect x="32" y="46" width="116" height="166" rx="2" fill="#2a0c14" />
+        <rect x="32" y="46" width="116" height="166" rx="2" fill="#1a1715" />
         <path d="M90 60l38 104H52z" fill="#f3eadb" opacity="0.12" />
         <circle cx="90" cy="112" r="24" fill="none" stroke="#c9a45f" strokeWidth="3" />
         <circle cx="90" cy="112" r="5" fill="#c9a45f" />
@@ -120,7 +120,7 @@ export function DeskFigure() {
         <circle cx="630" cy="76" r="4" fill="#e3d4b6" />
         <circle cx="648" cy="92" r="6" fill="#e3d4b6" />
         <g clipPath="url(#df-glass)">
-          <g className="df-clouds" fill="#3a2230">
+          <g className="df-clouds" fill="#2b2826">
             <path d="M470 96c0-8 8-12 15-9 3-9 18-10 22 0 9-2 15 4 13 11h-50z" opacity="0.85" />
             <path d="M440 150c0-6 6-9 11-7 2-7 14-8 17 0 7-1 11 3 10 8h-38z" opacity="0.7" />
           </g>
@@ -154,13 +154,13 @@ export function DeskFigure() {
       <g>
         <rect x="70" y="104" width="250" height="6" rx="2" fill="url(#df-wood)" />
         <rect x="70" y="104" width="250" height="1.5" fill="#c48a55" opacity="0.6" />
-        <rect x="86" y="70" width="12" height="34" rx="1.5" fill="#7a2436" />
+        <rect x="86" y="70" width="12" height="34" rx="1.5" fill="#4c453e" />
         <rect x="99" y="76" width="10" height="28" rx="1.5" fill="#c9a45f" />
         <rect x="110" y="66" width="14" height="38" rx="1.5" fill="#e8d5b5" />
-        <rect x="125" y="74" width="9" height="30" rx="1.5" fill="#4a1626" />
+        <rect x="125" y="74" width="9" height="30" rx="1.5" fill="#2e2a25" />
         <rect x="138" y="80" width="11" height="24" rx="1.5" fill="#9c6a3a" transform="rotate(14 143 104)" />
-        <rect x="200" y="92" width="34" height="12" rx="2" fill="#3a1a22" />
-        <rect x="204" y="84" width="28" height="8" rx="2" fill="#5a2a32" />
+        <rect x="200" y="92" width="34" height="12" rx="2" fill="#272422" />
+        <rect x="204" y="84" width="28" height="8" rx="2" fill="#3e3a36" />
         <g transform="translate(286 104)">
           <path d="M-12 0h24l-3-16h-18z" fill="#b9a07c" />
           <g className="df-plant" fill="none" stroke="#6f8a52" strokeWidth="2.4" strokeLinecap="round">

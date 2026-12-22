@@ -90,7 +90,7 @@ export const CHIPS = [
    carries what changed, not just what happened. */
 export const TIMELINE = [
   {
-    date: "2024 — 2025",
+    date: "2024 to 2025",
     title: "Vice President, Byte Club",
     body: "Ran events and workshops for a year, and spent it convincing people that coding is fun. It worked on at least a few of them.",
   },
@@ -200,7 +200,7 @@ export const PROJECTS: Project[] = [
     kind: "featured",
     featured: true,
     title: "MCP Vetting Agent",
-    body: "An AI security auditor for AI tools. Hand it a third-party MCP server and it clones the repo, reads the tools it declares, then runs AST rules and Docker-sandboxed probes against it in parallel — findings mapped to the OWASP Agentic Top 10. If the verdict is HIGH it drafts the security issue and then stops, and waits for a person to say yes.",
+    body: "An AI security auditor for AI tools. Hand it a third-party MCP server and it clones the repo, reads the tools it declares, then runs AST rules and Docker-sandboxed probes against it in parallel, with findings mapped to the OWASP Agentic Top 10. If the verdict is HIGH it drafts the security issue and then stops, and waits for a person to say yes.",
     tags: ["Python", "TypeScript", "FastMCP", "Docker"],
     cat: "ai",
     url: "https://ui-blond-six.vercel.app/",
@@ -211,7 +211,7 @@ export const PROJECTS: Project[] = [
     shot: true,
     kind: "project",
     title: "This portfolio",
-    body: "The site you're reading. Next.js, TypeScript and a hand-written stylesheet, with a spotlit stage you can switch off with a pull cord, physics toys, and more secrets than it admits to.",
+    body: "The site you're reading. Next.js, TypeScript and a hand-written stylesheet, with a portrait made of 300,000 particles, letters you can throw, and more secrets than it admits to.",
     tags: ["Next.js", "TypeScript", "Tailwind CSS"],
     cat: "web",
     url: asset("/"),
