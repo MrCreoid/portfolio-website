@@ -4850,6 +4850,9 @@ body:has(.pal[open]) .cursor-ring {
 @media (min-width: 46.01em) {
   /* clear of the g in Garg */
   .hero-info-r { padding-top: 32px; }
+  /* as wide as the stage, but on a short window never so tall that Garg
+     runs into the copy under it */
+  .hero-title .line-name { font-size: min(14.5cqi, max(56px, 36svh - 92px)); }
   .hero {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr);
     grid-template-areas:
